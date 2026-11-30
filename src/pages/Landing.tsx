@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Building2, CheckCircle2, Facebook, GraduationCap, Headset, Instagram, Lock, Mail, Menu,
   Ghost, Scissors, Send, X, Clock, BarChart3, UserCheck, Scale, LayoutDashboard,
@@ -7,7 +7,8 @@ import {
 import { useStore } from '@/store/store'
 import { cn } from '@/lib/utils'
 import { Accordion, Badge, ButtonLink, Card } from '@/components/ui'
-import { Logo, Photo, Reveal } from '@/components/common'
+import { Logo, Photo, Reveal, useToast } from '@/components/common'
+import { setReturnTo } from '@/lib/returnTo'
 import { ThemeToggle } from '@/lib/theme'
 import { FundFlowDiagram } from '@/components/escrow'
 import { FEES, initialPaymentBreakdown } from '@/config/fees'
@@ -329,34 +330,46 @@ function FooterCol({ title, children }: { title: string; children: React.ReactNo
   )
 }
 
+const GMAIL_COMPOSE = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONTACT_EMAIL)}`
+const CS_CHAT_PATH = '/app/chat-cs'
+
 export function SiteFooter() {
+  const { me } = useStore()
+  const nav = useNavigate()
+  const toast = useToast()
+
+  /** Sudah login → langsung ke chat CS. Belum → simpan tujuan, lalu arahkan ke halaman masuk. */
+  const openComplaintChat = () => {
+    if (me) return nav(CS_CHAT_PATH)
+    setReturnTo(CS_CHAT_PATH)
+    toast('Masuk dulu untuk chat dengan Customer Service.')
+    nav('/masuk')
+  }
+
   return (
     <footer className="border-t border-line bg-card">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.1fr]">
         <div>
           <Logo />
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-body">Booking kos aman dengan escrow. Deposit kembali utuh, sewa diteruskan setelah kamar sesuai.</p>
-          <p className="mt-4 max-w-sm rounded-xl bg-bg p-3 text-xs leading-relaxed text-muted">
-            Disclaimer: Ini adalah prototype tugas kuliah Teknologi Keuangan. Semua data, nama orang, nama kos, bank, dan transaksi adalah simulasi. Tidak ada dana sungguhan yang diproses, dan layanan ini tidak berizin.
-          </p>
         </div>
         <FooterCol title="Scandinavian Residence">
           <Link to="/kos" className={footLink}>Cari Kos</Link>
           <Link to="/bantuan" className={footLink}>Pusat Bantuan</Link>
           <Link to="/#faq" className={footLink}>FAQ</Link>
-          <Link to="/masuk" className={footLink}>Coba Demo</Link>
         </FooterCol>
         <FooterCol title="Kebijakan">
           <Link to="/kebijakan-privasi" className={footLink}>Kebijakan Privasi</Link>
           <Link to="/syarat-ketentuan" className={footLink}>Syarat dan Ketentuan Umum</Link>
         </FooterCol>
         <FooterCol title="Hubungi Kami">
-          <a href={`mailto:${CONTACT_EMAIL}`} className={cn(footLink, 'inline-flex items-center gap-2')}>
+          <a href={GMAIL_COMPOSE} target="_blank" rel="noopener noreferrer" className={cn(footLink, 'inline-flex items-center gap-2')}>
             <Mail className="h-4 w-4 shrink-0" aria-hidden /> {CONTACT_EMAIL}
+            <span className="sr-only">(membuka Gmail di tab baru)</span>
           </a>
-          <Link to="/app/pengaduan" className={cn(footLink, 'inline-flex items-center gap-2')}>
+          <button type="button" onClick={openComplaintChat} className={cn(footLink, 'inline-flex items-center gap-2')}>
             <Headset className="h-4 w-4 shrink-0" aria-hidden /> Pusat Pengaduan
-          </Link>
+          </button>
           <div className="mt-2 flex items-center gap-4">
             <a href={SOCIAL.facebook} target="_blank" rel="noreferrer" aria-label="Facebook" className="text-ink hover:text-fjord">
               <Facebook className="h-5 w-5" />

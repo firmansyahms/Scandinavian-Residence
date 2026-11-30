@@ -51,6 +51,92 @@ export function FeedbackButton() {
   )
 }
 
+/** Pop-up himbauan prototype di atas tombol "Beri Masukan". Muncul pertama kali setelah beberapa detik, lalu setiap 2 menit. */
+const DISCLAIMER_FIRST_DELAY = 4000
+const DISCLAIMER_INTERVAL = 2 * 60 * 1000
+const DISCLAIMER_VISIBLE = 12000
+
+export function DisclaimerPopup() {
+  const [phase, setPhase] = useState<'hidden' | 'in' | 'out'>('hidden')
+  const [cycle, setCycle] = useState(0)
+  const hovered = useRef(false)
+  const expired = useRef(false)
+
+  useEffect(() => {
+    const show = () => {
+      expired.current = false
+      setCycle((c) => c + 1)
+      setPhase('in')
+    }
+    const first = window.setTimeout(show, DISCLAIMER_FIRST_DELAY)
+    const every = window.setInterval(show, DISCLAIMER_INTERVAL)
+    return () => {
+      window.clearTimeout(first)
+      window.clearInterval(every)
+    }
+  }, [])
+
+  const close = useCallback(() => setPhase((p) => (p === 'in' ? 'out' : p)), [])
+
+  // Tutup otomatis; jika kursor sedang di atas pop-up, tunggu sampai kursor keluar.
+  useEffect(() => {
+    if (phase !== 'in') return
+    const t = window.setTimeout(() => {
+      expired.current = true
+      if (!hovered.current) close()
+    }, DISCLAIMER_VISIBLE)
+    return () => window.clearTimeout(t)
+  }, [phase, cycle, close])
+
+  if (phase === 'hidden') return null
+
+  return (
+    <div
+      key={cycle}
+      role="status"
+      aria-live="polite"
+      onMouseEnter={() => (hovered.current = true)}
+      onMouseLeave={() => {
+        hovered.current = false
+        if (expired.current) close()
+      }}
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget && phase === 'out') setPhase('hidden')
+      }}
+      className={cn(
+        'no-print group fixed bottom-[8.25rem] right-4 z-40 w-[min(calc(100vw-2rem),340px)] origin-bottom-right lg:bottom-[5.25rem] lg:right-6',
+        phase === 'in' ? 'animate-popup-in' : 'animate-popup-out',
+      )}
+    >
+      <div className="relative overflow-hidden rounded-2xl border border-wood/40 bg-card shadow-lift">
+        <div className="flex items-start gap-3 p-4 pr-10">
+          <span className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-wood-light text-wood-ink">
+            <span className="absolute inset-0 animate-ping rounded-full bg-wood/30 [animation-iteration-count:2]" aria-hidden />
+            <TriangleAlert className="relative h-[18px] w-[18px] animate-wiggle" aria-hidden />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-ink">Ini hanya prototype</p>
+            <p className="mt-1 text-xs leading-relaxed text-body">
+              Prototype tugas kuliah Teknologi Keuangan. Semua data, nama orang, nama kos, bank, dan transaksi adalah simulasi. Tidak ada dana sungguhan yang diproses, dan layanan ini tidak berizin.
+            </p>
+          </div>
+        </div>
+        <button onClick={close} aria-label="Tutup himbauan" className="absolute right-2 top-2 rounded-lg p-1.5 text-muted transition-colors hover:bg-subtle hover:text-ink">
+          <X className="h-4 w-4" />
+        </button>
+        {/* Sisa waktu tampil */}
+        <span
+          className="absolute inset-x-0 bottom-0 h-1 origin-left animate-drain bg-wood group-hover:[animation-play-state:paused]"
+          style={{ animationDuration: `${DISCLAIMER_VISIBLE}ms` }}
+          aria-hidden
+        />
+      </div>
+      {/* Ekor yang menunjuk ke tombol Beri Masukan */}
+      <span className="absolute -bottom-1.5 right-10 h-3 w-3 rotate-45 border-b border-r border-wood/40 bg-card" aria-hidden />
+    </div>
+  )
+}
+
 // ---------- Reveal on scroll ----------
 /** Menampilkan isi dengan efek muncul saat masuk ke layar. `delay` dalam ms untuk efek berurutan. */
 export function Reveal({ children, delay = 0, className, as: Tag = 'div' }: { children: ReactNode; delay?: number; className?: string; as?: 'div' | 'li' | 'section' }) {

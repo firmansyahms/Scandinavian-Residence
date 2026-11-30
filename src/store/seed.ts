@@ -202,6 +202,18 @@ export function createSeed(): DemoState {
         ],
       },
     ],
+    csChats: [
+      {
+        userId: 'u-sari',
+        updatedAt: ago(0.5),
+        unreadByUser: 0,
+        unreadByCs: 1,
+        messages: [
+          { id: 'cs-s1', from: 'cs', name: 'Asisten CS', text: 'Halo Ibu Sari Wulandari 👋 Ada yang bisa kami bantu hari ini?', at: ago(0.6), auto: true },
+          { id: 'cs-s2', from: 'pengguna', name: 'Ibu Sari Wulandari', text: 'Halo, kapan dana sewa bulan pertama diteruskan ke rekening saya?', at: ago(0.5) },
+        ],
+      },
+    ],
     notifications: [
       { id: 'n-1', userId: 'u-rina', text: `Tagihan sewa bulan ke-4 Kamar 2 menunggu pembayaran.`, at: ago(1), read: false, link: '/app/pembayaran' },
       { id: 'n-2', userId: 'u-rina', text: 'Permintaan sewa Kamar 3 terkirim. Menunggu persetujuan Ibu Sari.', at: ago(0.2), read: false, link: '/app/sewa/r-baru' },

@@ -4,7 +4,7 @@ import { rupiah } from '@/lib/format'
 import { addDays, addMonths, uid } from '@/lib/utils'
 import { PHOTOS } from '@/lib/images'
 import { consentTemplate } from './seed'
-import type { Bill, Claim, ConditionReport, Consent, DemoState, LogEntry, Rental, Role, Transaction, User } from './types'
+import type { Bill, CsChat, Claim, ConditionReport, Consent, DemoState, LogEntry, Rental, Role, Transaction, User } from './types'
 
 const now = () => new Date().toISOString()
 const ESCROW = 'Rekening escrow PJP Mitra (Simulasi)'
@@ -402,4 +402,48 @@ export function markAllRead(s: DemoState, userId: string) {
   s.notifications.forEach((n) => {
     if (n.userId === userId) n.read = true
   })
+}
+
+// ---------- Chat Customer Service ----------
+export function getCsChat(s: DemoState, userId: string): CsChat {
+  if (!s.csChats) s.csChats = []
+  let c = s.csChats.find((x) => x.userId === userId)
+  if (!c) {
+    const u = getUser(s, userId)
+    c = {
+      userId,
+      updatedAt: now(),
+      unreadByUser: 0,
+      unreadByCs: 0,
+      messages: [{ id: uid('cs'), from: 'cs', name: 'Asisten CS', text: `Halo${u ? ` ${u.name}` : ''} 👋 Selamat datang di Customer Service Scandinavian Residence. Ada yang bisa kami bantu?`, at: now(), auto: true }],
+    }
+    s.csChats.push(c)
+  }
+  return c
+}
+
+export function sendCsMessage(s: DemoState, userId: string, text: string) {
+  const c = getCsChat(s, userId)
+  const u = getUser(s, userId)
+  c.messages.push({ id: uid('cs'), from: 'pengguna', name: u?.name ?? 'Pengguna', text, at: now() })
+  c.updatedAt = now()
+  c.unreadByCs += 1
+}
+
+export function csReply(s: DemoState, userId: string, name: string, text: string, auto = false) {
+  const c = getCsChat(s, userId)
+  c.messages.push({ id: uid('cs'), from: 'cs', name, text, at: now(), auto })
+  c.updatedAt = now()
+  c.unreadByUser += 1
+  if (!auto) {
+    c.unreadByCs = 0
+    notify(s, userId, `${name} membalas chat kamu.`, '/app/chat-cs')
+  }
+}
+
+export function markCsRead(s: DemoState, userId: string, side: 'user' | 'cs') {
+  const c = s.csChats?.find((x) => x.userId === userId)
+  if (!c) return
+  if (side === 'user') c.unreadByUser = 0
+  else c.unreadByCs = 0
 }

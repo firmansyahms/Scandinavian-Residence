@@ -227,6 +227,25 @@ export interface Notification {
   link?: string
 }
 
+export interface CsMessage {
+  id: string
+  from: 'pengguna' | 'cs'
+  name: string
+  text: string
+  at: string
+  /** Balasan otomatis dari asisten CS (bukan petugas). */
+  auto?: boolean
+}
+
+/** Satu percakapan chat antara pengguna dan Customer Service. */
+export interface CsChat {
+  userId: string
+  messages: CsMessage[]
+  updatedAt: string
+  unreadByUser: number
+  unreadByCs: number
+}
+
 export interface DemoState {
   version: number
   users: User[]
@@ -235,6 +254,8 @@ export interface DemoState {
   transactions: Transaction[]
   complaints: Complaint[]
   notifications: Notification[]
+  /** Opsional agar data lama di localStorage tetap terbaca. */
+  csChats?: CsChat[]
   session: { userId: string | null; activeByRole: Record<Role, string | null>; pendingOtp?: boolean }
   counters: { tx: number; ticket: number; rental: number }
 }

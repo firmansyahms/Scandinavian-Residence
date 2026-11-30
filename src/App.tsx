@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { DemoBanner, FeedbackButton } from './components/common'
+import { DemoBanner, DisclaimerPopup, FeedbackButton } from './components/common'
 import { useStore } from './store/store'
 import { nextOnboardingPath } from './store/derive'
 import Landing from './pages/Landing'
@@ -34,6 +34,7 @@ import Profile from './pages/app/Profile'
 import Disputes from './pages/app/Disputes'
 import DisputeDetail from './pages/app/DisputeDetail'
 import Scenario from './pages/app/Scenario'
+import CsChatPage from './pages/app/CsChat'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { me, state } = useStore()
@@ -96,6 +97,7 @@ export default function App() {
           <Route path="riwayat" element={<History />} />
           <Route path="pengaduan" element={<Complaints />} />
           <Route path="pengaduan/:id" element={<ComplaintDetail />} />
+          <Route path="chat-cs" element={<CsChatPage />} />
           <Route path="profil" element={<Profile />} />
           <Route path="sengketa" element={<Disputes />} />
           <Route path="sengketa/:id" element={<DisputeDetail />} />
@@ -104,6 +106,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <DisclaimerPopup />
       <FeedbackButton />
     </>
   )

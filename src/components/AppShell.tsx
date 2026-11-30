@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookOpenCheck, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, RotateCcw, UserRound, Wallet, X } from 'lucide-react'
+import { Bell, BookOpenCheck, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, MessagesSquare, RotateCcw, UserRound, Wallet, X } from 'lucide-react'
 import { Logo } from './common'
 import { ThemeToggle } from '@/lib/theme'
 import { Button, Dialog } from './ui'
@@ -27,6 +27,7 @@ function navFor(role: Role): NavItem[] {
     { to: '/app/pembayaran', label: 'Pembayaran', short: 'Bayar', icon: Wallet },
     { to: '/app/riwayat', label: 'Riwayat', short: 'Riwayat', icon: History },
     { to: '/app/pengaduan', label: 'Pengaduan', short: 'Aduan', icon: MessageSquareWarning },
+    { to: '/app/chat-cs', label: role === 'mediasi' ? 'Inbox CS' : 'Chat CS', short: 'Chat', icon: MessagesSquare },
     { to: '/app/profil', label: 'Profil & Privasi', short: 'Profil', icon: UserRound },
   ]
   if (role === 'mediasi') base.splice(1, 0, { to: '/app/sengketa', label: 'Kasus Sengketa', short: 'Sengketa', icon: Gavel })
