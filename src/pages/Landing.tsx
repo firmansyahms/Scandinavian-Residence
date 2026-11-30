@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Building2, CheckCircle2, GraduationCap, Headset, Lock, Mail, Menu,
-  Ghost, Scissors, Send, X, Clock, UserPlus, UserCheck, Scale, LayoutDashboard,
+  Ghost, Scissors, Send, X, Clock, UserPlus, UserCheck, Scale, LayoutDashboard, ShieldCheck, BadgeCheck, KeyRound, ArrowRight,
 } from 'lucide-react'
 import { useStore } from '@/store/store'
 import { cn } from '@/lib/utils'
@@ -122,17 +122,29 @@ export default function Landing() {
 
       <main id="konten">
         {/* Hero */}
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-20">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-16 lg:pt-14">
           <div className="stagger">
-            <Badge tone="info" className="mb-5">
+            <Badge tone="info" className="mb-4">
               <Lock className="h-3.5 w-3.5" /> Escrow untuk kos mahasiswa perantau
             </Badge>
-            <h1 className="text-[40px] font-bold leading-[1.08] tracking-tight text-ink sm:text-[52px]">Bayar kos tanpa was-was</h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
+            <h1 className="text-[38px] font-bold leading-[1.08] tracking-tight text-ink [text-wrap:balance] sm:text-[52px]">
+              Bayar kos <span className="whitespace-nowrap">tanpa was-was</span>
+            </h1>
+            <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">
               Sewa pertama dan deposit kamu ditahan di rekening escrow {PARTNER_PJP}, bukan di rekening pribadi pemilik. Dana baru diteruskan setelah kamu check-in dan kamar sesuai.
             </p>
-            <p className="mt-3 text-sm font-semibold text-success">Booking aman, deposit kembali utuh.</p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-body">
+              {[
+                { icon: ShieldCheck, t: 'Dana di escrow' },
+                { icon: BadgeCheck, t: 'Kos terverifikasi' },
+                { icon: KeyRound, t: 'Deposit kembali utuh' },
+              ].map((x) => (
+                <li key={x.t} className="flex items-center gap-1.5">
+                  <x.icon className="h-4 w-4 text-fjord" aria-hidden /> {x.t}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <ButtonLink to="/daftar" size="lg">
                 Daftar Sekarang
               </ButtonLink>
@@ -142,19 +154,19 @@ export default function Landing() {
             </div>
           </div>
           <div className="relative animate-scale-in [animation-delay:150ms]">
-            <div className="absolute -inset-4 -z-10 rounded-[28px] bg-gradient-to-br from-sage-light via-transparent to-wood-light opacity-80 blur-2xl" aria-hidden />
+            <div className="absolute -inset-4 -z-10 rounded-[28px] bg-gradient-to-br from-fjord-light via-transparent to-wood-light opacity-80 blur-2xl" aria-hidden />
             <div className="overflow-hidden rounded-2xl border border-line">
               <Photo src={PHOTOS.hero} alt="Kamar bergaya Skandinavia dengan kasur putih dan dinding terang" className="aspect-[4/3] w-full transition-transform duration-[1.2s] ease-out hover:scale-[1.03]" />
             </div>
-            <Card className="absolute -bottom-8 left-4 right-4 animate-float p-4 shadow-lift sm:left-auto sm:right-6 sm:w-80">
+            <Card className="absolute -bottom-6 left-4 right-4 animate-float p-4 shadow-lift sm:left-auto sm:right-6 sm:w-80">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-medium text-muted">Kos Melati · Kamar 2</p>
                 <Badge tone="info">Dana ditahan di escrow</Badge>
               </div>
               <p className="mt-2 text-2xl font-bold tabular-nums">{rupiah(sample.total)}</p>
               <div className="mt-3 space-y-2 text-xs">
-                <div className="flex items-center gap-2 text-success">
-                  <CheckCircle2 className="h-4 w-4" /> Dibayar ke rekening escrow
+                <div className="flex items-center gap-2 text-body">
+                  <CheckCircle2 className="h-4 w-4 text-fjord" /> Dibayar ke rekening escrow
                 </div>
                 <div className="flex items-center gap-2 font-semibold text-fjord">
                   <span className="flex h-4 w-4 animate-pulse-ring items-center justify-center rounded-full border-2 border-fjord">
@@ -174,17 +186,22 @@ export default function Landing() {
         <Section id="masalah" eyebrow="Masalahnya" title="Cari kos dari jauh itu penuh risiko">
           <div className="grid gap-4 md:grid-cols-3">
             {[
-              { icon: Ghost, t: 'DP ke kos fiktif', d: 'Foto kamar cantik di media sosial, tapi setelah transfer DP, pemiliknya menghilang.' },
-              { icon: Scissors, t: 'Deposit dipotong sepihak', d: 'Saat pindah, deposit dipotong tanpa bukti kerusakan yang jelas.' },
-              { icon: Send, t: 'Transfer tanpa bukti', d: 'Uang dikirim ke rekening pribadi, tanpa perjanjian dan kuitansi resmi.' },
+              { icon: Ghost, t: 'DP ke kos fiktif', d: 'Foto kamar cantik di media sosial, tapi setelah transfer DP, pemiliknya menghilang.', fix: 'Dana ditahan di escrow sampai kamu check-in.' },
+              { icon: Scissors, t: 'Deposit dipotong sepihak', d: 'Saat pindah, deposit dipotong tanpa bukti kerusakan yang jelas.', fix: 'Potongan wajib pakai bukti foto & persetujuan.' },
+              { icon: Send, t: 'Transfer tanpa bukti', d: 'Uang dikirim ke rekening pribadi, tanpa perjanjian dan kuitansi resmi.', fix: 'Perjanjian & kuitansi digital untuk tiap bayar.' },
             ].map((x, i) => (
               <Reveal key={x.t} delay={i * 100}>
-                <Card lift className="h-full p-6">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-danger-bg text-danger">
+                <Card lift className="flex h-full flex-col p-6">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-wood-light text-wood-ink">
                     <x.icon className="h-5 w-5" aria-hidden />
                   </div>
                   <h3 className="mt-4 font-semibold">{x.t}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-muted">{x.d}</p>
+                  <div className="mt-auto pt-4">
+                    <p className="flex items-start gap-2 border-t border-line pt-4 text-sm font-medium text-fjord">
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {x.fix}
+                    </p>
+                  </div>
                 </Card>
               </Reveal>
             ))}
@@ -193,7 +210,7 @@ export default function Landing() {
 
         {/* Alur dana */}
         <Section id="alur-dana" eyebrow="Alur dana" title="Ke mana uangmu pergi, dan kapan">
-          <p className="-mt-4 mb-8 max-w-2xl text-muted">Scandinavian Residence tidak pernah memegang dana pengguna. Kami hanya mengirim instruksi “teruskan” atau “kembalikan” ke Bank/PJP mitra berizin Bank Indonesia.</p>
+          <p className="-mt-3 mb-7 max-w-2xl text-muted">Scandinavian Residence tidak pernah memegang dana pengguna. Kami hanya mengirim instruksi “teruskan” atau “kembalikan” ke Bank/PJP mitra berizin Bank Indonesia.</p>
           <Reveal>
             <FundFlowDiagram />
           </Reveal>
@@ -201,49 +218,60 @@ export default function Landing() {
 
         {/* Manfaat */}
         <Section id="manfaat" eyebrow="Manfaat" title="Adil untuk dua pihak" muted>
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             {[
               {
-                icon: GraduationCap, t: 'Untuk Mahasiswa', items: ['Tidak perlu transfer ke rekening pribadi sebelum melihat kamar', 'Dana kembali jika kamar fiktif atau tidak sesuai', 'Deposit dikembalikan berdasarkan bukti foto, bukan sepihak', 'Kuitansi digital untuk setiap pembayaran', 'Ada tim mediasi netral jika terjadi sengketa'],
+                icon: GraduationCap, t: 'Untuk Mahasiswa', sub: 'Sewa kos dari jauh tanpa takut tertipu.', tone: 'fjord' as const, cta: 'Daftar sebagai mahasiswa',
+                items: ['Tidak perlu transfer ke rekening pribadi sebelum melihat kamar', 'Dana kembali jika kamar fiktif atau tidak sesuai', 'Deposit dikembalikan berdasarkan bukti foto, bukan sepihak', 'Kuitansi digital untuk setiap pembayaran', 'Ada tim mediasi netral jika terjadi sengketa'],
               },
               {
-                icon: Building2, t: 'Untuk Pemilik Kos', items: ['Penyewa lebih percaya, kamar lebih cepat terisi', 'Penyewa sudah terverifikasi identitas dan status mahasiswa', 'Sewa pertama dijamin sudah dibayar sebelum check-in', 'Tagihan bulanan dan kuitansi tercatat rapi', 'Klaim kerusakan punya bukti foto yang jelas'],
+                icon: Building2, t: 'Untuk Pemilik Kos', sub: 'Kamar cepat terisi, pembayaran tertib.', tone: 'wood' as const, cta: 'Daftar sebagai pemilik kos',
+                items: ['Penyewa lebih percaya, kamar lebih cepat terisi', 'Penyewa sudah terverifikasi identitas dan status mahasiswa', 'Sewa pertama dijamin sudah dibayar sebelum check-in', 'Tagihan bulanan dan kuitansi tercatat rapi', 'Klaim kerusakan punya bukti foto yang jelas'],
               },
             ].map((col, ci) => (
               <Reveal key={col.t} delay={ci * 120}>
-              <Card lift className="h-full p-6 sm:p-8">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sage-light text-success">
-                    <col.icon className="h-5 w-5" aria-hidden />
+                <Card lift className="flex h-full flex-col overflow-hidden">
+                  <div className={cn('flex items-center gap-4 px-6 py-5', col.tone === 'fjord' ? 'bg-fjord-light/70' : 'bg-wood-light')}>
+                    <div className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-xl', col.tone === 'fjord' ? 'bg-fjord text-onaccent' : 'bg-wood text-white')}>
+                      <col.icon className="h-6 w-6" aria-hidden />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-ink">{col.t}</h3>
+                      <p className="text-sm text-muted">{col.sub}</p>
+                    </div>
                   </div>
-                  <h3 className="text-lg font-semibold">{col.t}</h3>
-                </div>
-                <ul className="mt-5 space-y-3">
-                  {col.items.map((i) => (
-                    <li key={i} className="flex gap-3 text-sm text-muted">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden /> {i}
-                    </li>
-                  ))}
-                </ul>
-              </Card>
+                  <ul className="space-y-3 px-6 py-5">
+                    {col.items.map((i) => (
+                      <li key={i} className="flex gap-3 text-[15px] text-body">
+                        <CheckCircle2 className={cn('mt-0.5 h-[18px] w-[18px] shrink-0', col.tone === 'fjord' ? 'text-fjord' : 'text-wood-ink')} aria-hidden /> {i}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link to="/daftar" className={cn('group mt-auto flex items-center justify-between border-t border-line px-6 py-4 text-sm font-semibold transition-colors hover:bg-bg', col.tone === 'fjord' ? 'text-fjord' : 'text-wood-ink')}>
+                    {col.cta}
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden />
+                  </Link>
+                </Card>
               </Reveal>
             ))}
           </div>
         </Section>
 
         {/* Stat strip */}
-        <section aria-label="Komitmen layanan" className="mx-auto max-w-6xl px-4 sm:px-6">
-          <Reveal className="grid gap-4 rounded-2xl bg-fjord p-6 text-onaccent sm:grid-cols-3 sm:p-8">
+        <section aria-label="Komitmen layanan" className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-14">
+          <Reveal className="grid divide-y divide-line rounded-2xl border border-line bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {[
               { icon: Clock, t: 'Respons pengaduan', d: 'Target maks. 1×24 jam (simulasi)' },
               { icon: Scale, t: 'Mediasi deposit', d: 'Target keputusan maks. 7 hari (simulasi)' },
               { icon: UserCheck, t: 'Pengguna terverifikasi', d: 'Mahasiswa dan pemilik lewat e-KYC' },
             ].map((x) => (
-              <div key={x.t} className="flex gap-3">
-                <x.icon className="h-6 w-6 shrink-0 text-wood" aria-hidden />
+              <div key={x.t} className="flex items-center gap-4 p-5 sm:p-6">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fjord-light text-fjord">
+                  <x.icon className="h-5 w-5" aria-hidden />
+                </span>
                 <div>
-                  <p className="font-semibold">{x.t}</p>
-                  <p className="text-sm text-onaccent/80">{x.d}</p>
+                  <p className="font-semibold text-ink">{x.t}</p>
+                  <p className="text-sm text-muted">{x.d}</p>
                 </div>
               </div>
             ))}
@@ -269,7 +297,7 @@ export default function Landing() {
         </Section>
 
         {/* CTA */}
-        <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
           <Reveal>
           <Card className="relative flex flex-col items-start justify-between gap-6 overflow-hidden p-8 sm:flex-row sm:items-center sm:p-10">
             <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 animate-float rounded-full bg-sage-light opacity-70 blur-2xl" aria-hidden />
@@ -297,11 +325,11 @@ export default function Landing() {
 
 export function Section({ id, eyebrow, title, children, muted }: { id: string; eyebrow: string; title: string; children: React.ReactNode; muted?: boolean }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={muted ? 'scroll-mt-16 border-y border-line/70 bg-sand/60 py-16 sm:py-20' : 'scroll-mt-16 py-16 sm:py-20'}>
+    <section id={id} aria-labelledby={`${id}-title`} className={muted ? 'scroll-mt-16 border-y border-line/70 bg-sand/60 py-12 sm:py-14' : 'scroll-mt-16 py-12 sm:py-14'}>
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Reveal>
-          <p className="text-sm font-semibold text-wood">{eyebrow}</p>
-          <h2 id={`${id}-title`} className="mb-10 mt-2 max-w-2xl text-3xl font-bold tracking-tight sm:text-[34px]">
+          <p className="text-sm font-semibold text-wood-ink">{eyebrow}</p>
+          <h2 id={`${id}-title`} className="mb-7 mt-1.5 max-w-2xl text-[28px] font-bold leading-tight tracking-tight sm:text-[32px]">
             {title}
           </h2>
         </Reveal>
