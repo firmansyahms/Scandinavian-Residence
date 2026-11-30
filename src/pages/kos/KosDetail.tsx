@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, CheckCircle2, Lock, LogIn, MapPin, ShieldCheck, UserPlus } from 'lucide-react'
 import { Alert, Badge, Button, ButtonLink, Card, CardBody, CardHeader, Dialog, Money } from '@/components/ui'
 import { Photo, useToast } from '@/components/common'
@@ -19,8 +19,11 @@ export default function KosDetail() {
   const nav = useNavigate()
   const toast = useToast()
   const prop = state.properties.find((p) => p.id === id && p.verified)
+  const [params] = useSearchParams()
   const firstFree = prop?.rooms.find((r) => !isRoomTaken(state, prop.id, r.name))
-  const [roomId, setRoomId] = useState(firstFree?.id ?? '')
+  // Dari kartu flash sale (?kamar=...): langsung pilih kamar itu jika masih tersedia.
+  const wanted = prop?.rooms.find((r) => r.id === params.get('kamar') && !isRoomTaken(state, prop.id, r.name))
+  const [roomId, setRoomId] = useState(wanted?.id ?? firstFree?.id ?? '')
   const [askLogin, setAskLogin] = useState(false)
 
   if (!prop) return <NotFound />

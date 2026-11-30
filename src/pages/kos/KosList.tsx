@@ -1,124 +1,517 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BadgeCheck, BedDouble, Eye, MapPin, Search } from 'lucide-react'
-import { Badge, Card, Input } from '@/components/ui'
-import { Photo, Reveal } from '@/components/common'
+import {
+  ArrowRight, BadgeCheck, BedDouble, Check, ChevronLeft, ChevronRight, Copy, Eye, Flame, Gift, KeyRound, Lock, MapPin, PiggyBank, Search, ShieldCheck,
+  Sparkles, Star, Ticket, Zap,
+} from 'lucide-react'
+import { Badge, Card } from '@/components/ui'
+import { Photo, Reveal, useToast } from '@/components/common'
 import { SiteFooter, SiteHeader } from '../Landing'
 import { useStore } from '@/store/store'
 import { isRoomTaken } from '@/store/derive'
+import type { DemoState, Property } from '@/store/types'
+import { FLASH_SALE, VOUCHERS, discounted, flashSaleEnd, type Voucher } from '@/config/promos'
+import { PHOTOS } from '@/lib/images'
 import { rupiah } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const FILTERS = ['AC', 'KM dalam', 'Meja', 'Dapur kecil']
 
+/** Diskon flash sale terbesar per kos (untuk lencana di kartu). */
+function bestFlash(state: DemoState, p: Property) {
+  const items = FLASH_SALE.filter((f) => f.propertyId === p.id)
+    .map((f) => ({ ...f, room: p.rooms.find((r) => r.id === f.roomId) }))
+    .filter((f) => f.room && !isRoomTaken(state, p.id, f.room.name))
+  if (!items.length) return null
+  const top = items.reduce((a, b) => (b.pct > a.pct ? b : a))
+  const cheapest = Math.min(...items.map((f) => discounted(f.room!.price, f.pct)))
+  return { pct: top.pct, cheapest }
+}
+
 export default function KosList() {
   const { state, me } = useStore()
   const [q, setQ] = useState('')
   const [facility, setFacility] = useState<string>()
+  const listRef = useRef<HTMLElement>(null)
 
+  const verified = useMemo(() => state.properties.filter((p) => p.verified), [state.properties])
   const list = useMemo(
     () =>
-      state.properties
-        .filter((p) => p.verified)
+      verified
         .filter((p) => (p.name + p.address + p.city).toLowerCase().includes(q.trim().toLowerCase()))
         .filter((p) => !facility || p.rooms.some((r) => r.facilities.includes(facility))),
-    [state.properties, q, facility],
+    [verified, q, facility],
   )
+
+  const freeRooms = verified.reduce((n, p) => n + p.rooms.filter((r) => !isRoomTaken(state, p.id, r.name)).length, 0)
+  const minPrice = Math.min(...verified.flatMap((p) => p.rooms.map((r) => r.price)))
+  const goToList = () => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   return (
     <div className="bg-bg">
       <SiteHeader />
-      <main id="konten" className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
-        <div className="stagger max-w-2xl">
-          <p className="text-sm font-semibold text-wood">Cari kos</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-[40px]">Kos terverifikasi, siap dilihat</h1>
-          <p className="mt-3 text-muted">Lihat kamar, fasilitas, dan perkiraan biaya tanpa perlu akun. Untuk mengajukan sewa dan membayar ke escrow, kamu perlu masuk terlebih dahulu.</p>
-        </div>
-
-        {!me && (
-          <p className="mt-6 flex items-start gap-2 rounded-xl border border-line bg-card p-3 text-sm text-muted">
-            <Eye className="mt-0.5 h-4 w-4 shrink-0 text-fjord" aria-hidden />
-            <span>
-              Kamu sedang melihat sebagai tamu.{' '}
-              <Link to="/masuk" className="font-semibold text-fjord underline">Masuk</Link> atau{' '}
-              <Link to="/daftar" className="font-semibold text-fjord underline">daftar</Link> untuk mengajukan sewa.
-            </span>
-          </p>
-        )}
-
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative sm:w-80">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-            <Input aria-label="Cari kos" placeholder="Cari nama kos atau alamat" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
-          </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter fasilitas">
-            {FILTERS.map((f) => (
-              <button
-                key={f}
-                type="button"
-                aria-pressed={facility === f}
-                onClick={() => setFacility(facility === f ? undefined : f)}
-                className={cn('h-9 rounded-full border px-3.5 text-sm font-medium transition-colors', facility === f ? 'border-fjord bg-fjord-light text-fjord' : 'border-line bg-card text-muted hover:text-ink')}
+      <main id="konten">
+        {/* ---------- Hero ---------- */}
+        <section className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-10">
+          <div className="relative overflow-hidden rounded-3xl">
+            <Photo src={PHOTOS.hero} alt="" className="absolute inset-0 h-full w-full scale-105 animate-[fade-in_1s_ease-out_both]" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0f1c24]/90 via-[#0f1c24]/70 to-[#0f1c24]/20" aria-hidden />
+            <div className="relative px-6 py-12 text-white sm:px-10 sm:py-16 lg:py-20">
+              <div className="stagger max-w-xl">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
+                  <Flame className="h-3.5 w-3.5 text-[#ffb27a]" aria-hidden /> Flash sale hari ini — diskon s.d. {Math.max(...FLASH_SALE.map((f) => f.pct))}%
+                </span>
+                <h1 className="mt-4 text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[48px]">Temukan kos impianmu, bayar tanpa was-was</h1>
+                <p className="mt-4 text-base text-white/80 sm:text-lg">Kos terverifikasi dengan pembayaran escrow. Deposit kembali utuh, sewa baru diteruskan setelah kamar sesuai.</p>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  goToList()
+                }}
+                className="mt-8 flex max-w-xl animate-fade-up flex-col gap-2 rounded-2xl bg-card p-2 shadow-lift [animation-delay:300ms] sm:flex-row"
               >
-                {f}
-              </button>
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" aria-hidden />
+                  <label htmlFor="hero-search" className="sr-only">Cari kos</label>
+                  <input id="hero-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama kos, jalan, atau kota" className="h-12 w-full rounded-xl bg-transparent pl-12 pr-3 text-sm text-ink placeholder:text-placeholder focus:outline-none" />
+                </div>
+                <button type="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-fjord px-6 font-semibold text-onaccent transition-all hover:bg-fjord-dark active:scale-[0.97]">
+                  <Search className="h-4 w-4" aria-hidden /> Cari Kos
+                </button>
+              </form>
+              <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4 text-white">
+                {[
+                  { k: 'Kos terverifikasi', v: verified.length },
+                  { k: 'Kamar tersedia', v: freeRooms },
+                  { k: 'Harga mulai', v: rupiah(minPrice) },
+                ].map((s) => (
+                  <div key={s.k}>
+                    <dt className="text-xs text-white/70">{s.k}</dt>
+                    <dd className="text-xl font-bold tabular-nums">{s.v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <FlashSale />
+        <Vouchers />
+        <Recommendations firstName={me?.name.replace(/^(Ibu|Pak|Bu)\s/, '').split(' ')[0]} />
+
+        {/* ---------- Semua kos ---------- */}
+        <section ref={listRef} id="semua-kos" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6">
+          <SectionTitle icon={BedDouble} eyebrow="Jelajahi" title="Semua kos terverifikasi" />
+
+          {!me && (
+            <p className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-card p-3 text-sm text-muted">
+              <Eye className="mt-0.5 h-4 w-4 shrink-0 text-fjord" aria-hidden />
+              <span>
+                Kamu sedang melihat sebagai tamu.{' '}
+                <Link to="/masuk" className="font-semibold text-fjord underline">Masuk</Link> atau{' '}
+                <Link to="/daftar" className="font-semibold text-fjord underline">daftar</Link> untuk mengajukan sewa dan memakai voucher.
+              </span>
+            </p>
+          )}
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative sm:w-80">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+              <input aria-label="Cari kos" placeholder="Cari nama kos atau alamat" value={q} onChange={(e) => setQ(e.target.value)} className="h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm text-ink placeholder:text-placeholder focus:border-fjord focus:outline-none focus:ring-2 focus:ring-fjord/30" />
+            </div>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter fasilitas">
+              {FILTERS.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={facility === f}
+                  onClick={() => setFacility(facility === f ? undefined : f)}
+                  className={cn('h-9 rounded-full border px-3.5 text-sm font-medium transition-colors', facility === f ? 'border-fjord bg-fjord-light text-fjord' : 'border-line bg-card text-muted hover:text-ink')}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {list.length === 0 ? (
+            <p className="py-16 text-center text-muted">Kos tidak ditemukan. Coba kata kunci atau filter lain.</p>
+          ) : (
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {list.map((p, i) => (
+                <Reveal key={p.id} delay={(i % 3) * 90}>
+                  <KosCard p={p} />
+                </Reveal>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* ---------- Kenapa lewat kami ---------- */}
+        <section className="border-t border-line/70 bg-sand/60">
+          <div className="mx-auto grid max-w-6xl gap-6 px-4 py-12 sm:grid-cols-3 sm:px-6">
+            {[
+              { icon: Lock, t: 'Dana aman di escrow', d: 'Sewa pertama & deposit ditahan di rekening mitra, bukan di pemilik.' },
+              { icon: ShieldCheck, t: 'Kos terverifikasi', d: 'Pemilik dan properti dicek sebelum tayang.' },
+              { icon: KeyRound, t: 'Deposit kembali utuh', d: 'Potongan hanya dengan bukti foto & persetujuan.' },
+            ].map((x, i) => (
+              <Reveal key={x.t} delay={i * 90} className="flex gap-4">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-card text-fjord shadow-soft">
+                  <x.icon className="h-5 w-5" aria-hidden />
+                </span>
+                <div>
+                  <p className="font-semibold text-ink">{x.t}</p>
+                  <p className="mt-0.5 text-sm text-muted">{x.d}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </div>
+  )
+}
+
+function SectionTitle({ icon: Icon, eyebrow, title, action, className }: { icon: typeof Star; eyebrow: string; title: string; action?: React.ReactNode; className?: string }) {
+  return (
+    <Reveal className={cn('flex flex-wrap items-end justify-between gap-4', className)}>
+      <div>
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-wood">
+          <Icon className="h-4 w-4" aria-hidden /> {eyebrow}
+        </p>
+        <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-[30px]">{title}</h2>
+      </div>
+      {action}
+    </Reveal>
+  )
+}
+
+// =====================================================================
+// Flash sale
+// =====================================================================
+function useCountdown() {
+  const [end, setEnd] = useState(() => flashSaleEnd())
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(t)
+  }, [])
+  useEffect(() => {
+    if (now >= end.getTime()) setEnd(flashSaleEnd())
+  }, [now, end])
+  const left = Math.max(0, end.getTime() - now)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return [Math.floor(left / 3_600_000), Math.floor(left / 60_000) % 60, Math.floor(left / 1000) % 60].map(pad)
+}
+
+function FlashSale() {
+  const { state } = useStore()
+  const [h, m, s] = useCountdown()
+  const scroller = useRef<HTMLUListElement>(null)
+  const items = FLASH_SALE.map((f) => {
+    const p = state.properties.find((x) => x.id === f.propertyId && x.verified)
+    const room = p?.rooms.find((r) => r.id === f.roomId)
+    return p && room ? { ...f, p, room, taken: isRoomTaken(state, p.id, room.name) } : null
+  }).filter((x): x is NonNullable<typeof x> => !!x)
+
+  if (!items.length) return null
+  const scroll = (dir: number) => scroller.current?.scrollBy({ left: dir * 280, behavior: 'smooth' })
+
+  return (
+    <section aria-labelledby="flash-title" className="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
+      <Reveal className="overflow-hidden rounded-3xl bg-gradient-to-br from-danger via-[#c2502f] to-wood p-5 text-white shadow-lift sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20">
+              <Zap className="h-6 w-6 animate-pulse fill-[#ffe08a] text-[#ffe08a]" aria-hidden />
+            </span>
+            <div>
+              <h2 id="flash-title" className="text-2xl font-extrabold italic tracking-tight">FLASH SALE</h2>
+              <p className="text-sm text-white/85">Diskon sewa bulan pertama, kamar terbatas!</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2" aria-label={`Berakhir dalam ${h} jam ${m} menit ${s} detik`}>
+            <span className="text-sm font-medium text-white/85">Berakhir dalam</span>
+            {[h, m, s].map((v, i) => (
+              <span key={i} className="flex items-center gap-2">
+                <span className="min-w-[2.5rem] rounded-lg bg-[#1d1d1d]/85 px-2 py-1.5 text-center text-lg font-bold tabular-nums">{v}</span>
+                {i < 2 && <span className="font-bold">:</span>}
+              </span>
             ))}
           </div>
         </div>
 
-        {list.length === 0 ? (
-          <p className="py-16 text-center text-muted">Kos tidak ditemukan. Coba kata kunci atau filter lain.</p>
-        ) : (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {list.map((p, i) => {
-              const minPrice = Math.min(...p.rooms.map((r) => r.price))
-              const free = p.rooms.filter((r) => !isRoomTaken(state, p.id, r.name)).length
-              const facilities = [...new Set(p.rooms.flatMap((r) => r.facilities))]
+        <div className="relative mt-6">
+          <ul ref={scroller} className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 [scrollbar-width:none]">
+            {items.map((f) => {
+              const price = discounted(f.room.price, f.pct)
               return (
-                <Reveal key={p.id} delay={(i % 3) * 90}>
-                  <Link to={`/kos/${p.id}`} className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fjord">
-                    <Card lift className="flex h-full flex-col overflow-hidden">
-                      <div className="relative overflow-hidden">
-                        <Photo src={p.photo} alt={`Foto ${p.name}`} className="aspect-[4/3] w-full transition-transform duration-700 group-hover:scale-[1.04]" />
-                        <Badge tone={free ? 'success' : 'neutral'} className="absolute left-3 top-3 shadow-soft">
-                          {free ? `${free} kamar tersedia` : 'Penuh'}
-                        </Badge>
+                <li key={`${f.propertyId}-${f.roomId}`} className="w-[240px] shrink-0 snap-start">
+                  <Link to={`/kos/${f.p.id}?kamar=${f.room.id}`} className={cn('group block h-full overflow-hidden rounded-2xl bg-card text-ink transition-transform duration-300 hover:-translate-y-1', f.taken && 'pointer-events-none')}>
+                    <div className="relative overflow-hidden">
+                      <Photo src={f.p.photo} alt={`Foto ${f.p.name}`} className={cn('aspect-[4/3] w-full transition-transform duration-700 group-hover:scale-105', f.taken && 'grayscale')} />
+                      <span className="absolute left-0 top-3 rounded-r-full bg-danger px-3 py-1 text-sm font-extrabold text-white shadow">-{f.pct}%</span>
+                      {f.taken && <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-lg font-bold text-white">HABIS</span>}
+                    </div>
+                    <div className="p-4">
+                      <p className="truncate text-sm font-semibold">{f.p.name} · {f.room.name}</p>
+                      <p className="mt-2 text-xs text-muted line-through tabular-nums">{rupiah(f.room.price)}</p>
+                      <p className="text-lg font-extrabold text-danger tabular-nums">
+                        {rupiah(price)}
+                        <span className="text-xs font-medium text-muted">/bln pertama</span>
+                      </p>
+                      <div className="mt-3 h-2 overflow-hidden rounded-full bg-danger-bg">
+                        <div className="h-full rounded-full bg-gradient-to-r from-danger to-wood" style={{ width: `${f.taken ? 100 : f.claimed}%` }} />
                       </div>
-                      <div className="flex flex-1 flex-col p-5">
-                        <h2 className="flex items-center gap-1.5 text-lg font-semibold">
-                          {p.name} <BadgeCheck className="h-4 w-4 text-success" aria-label="Terverifikasi" />
-                        </h2>
-                        <p className="mt-1 flex items-start gap-1 text-sm text-muted">
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {p.address}, {p.city}
-                        </p>
-                        <p className="mt-3 flex flex-wrap gap-1.5">
-                          {facilities.slice(0, 5).map((f) => (
-                            <span key={f} className="rounded-md bg-bg px-2 py-0.5 text-xs text-muted">{f}</span>
-                          ))}
-                        </p>
-                        <div className="mt-auto flex items-end justify-between pt-5">
-                          <div>
-                            <p className="text-xs text-muted">Mulai dari</p>
-                            <p className="text-lg font-bold tabular-nums">
-                              {rupiah(minPrice)}
-                              <span className="text-sm font-normal text-muted">/bulan</span>
-                            </p>
-                          </div>
-                          <span className="inline-flex items-center gap-1 text-sm font-semibold text-fjord">
-                            <BedDouble className="h-4 w-4" aria-hidden /> {p.rooms.length} kamar
-                            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
-                          </span>
-                        </div>
-                      </div>
-                    </Card>
+                      <p className="mt-1.5 text-[11px] font-semibold text-danger">{f.taken ? 'Sudah habis' : f.claimed >= 70 ? '🔥 Hampir habis!' : `${f.claimed}% sudah diklaim`}</p>
+                    </div>
                   </Link>
-                </Reveal>
+                </li>
               )
             })}
-          </div>
-        )}
-      </main>
-      <SiteFooter />
+          </ul>
+          <button onClick={() => scroll(-1)} aria-label="Geser ke kiri" className="absolute -left-3 top-1/3 hidden h-10 w-10 items-center justify-center rounded-full bg-card text-ink shadow-lift transition-transform hover:scale-105 lg:flex">
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button onClick={() => scroll(1)} aria-label="Geser ke kanan" className="absolute -right-3 top-1/3 hidden h-10 w-10 items-center justify-center rounded-full bg-card text-ink shadow-lift transition-transform hover:scale-105 lg:flex">
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+      </Reveal>
+    </section>
+  )
+}
+
+// =====================================================================
+// Voucher / tiket promo
+// =====================================================================
+const CLAIM_KEY = 'sr:voucher-claimed'
+function readClaimed(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(CLAIM_KEY) ?? '[]')
+  } catch {
+    return []
+  }
+}
+
+const TICKET_TONE: Record<Voucher['tone'], string> = {
+  fjord: 'bg-fjord text-onaccent',
+  wood: 'bg-wood text-white',
+  sage: 'bg-success text-white',
+  danger: 'bg-danger text-white',
+}
+
+function Vouchers() {
+  const toast = useToast()
+  const [claimed, setClaimed] = useState<string[]>(readClaimed)
+
+  const claim = async (v: Voucher) => {
+    try {
+      await navigator.clipboard?.writeText(v.code)
+    } catch {
+      /* clipboard diblokir: abaikan */
+    }
+    if (!claimed.includes(v.code)) {
+      const next = [...claimed, v.code]
+      setClaimed(next)
+      try {
+        localStorage.setItem(CLAIM_KEY, JSON.stringify(next))
+      } catch {
+        /* abaikan */
+      }
+      toast(`Voucher ${v.code} diklaim & kodenya disalin.`)
+    } else {
+      toast(`Kode ${v.code} disalin.`)
+    }
+  }
+
+  return (
+    <section aria-labelledby="voucher-title" className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
+      <SectionTitle icon={Ticket} eyebrow="Tiket promo" title="Klaim voucher, hemat lebih banyak" />
+      <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+        {VOUCHERS.map((v, i) => {
+          const done = claimed.includes(v.code)
+          return (
+            <Reveal as="li" key={v.code} delay={(i % 2) * 90}>
+              <div className="group relative flex overflow-hidden rounded-2xl border border-line bg-card shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
+                {/* Sobekan tiket */}
+                <div className={cn('relative flex w-28 shrink-0 flex-col items-center justify-center px-3 py-5 text-center sm:w-32', TICKET_TONE[v.tone])}>
+                  <Gift className="h-5 w-5 opacity-90 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" aria-hidden />
+                  <span className="mt-1 text-[11px] font-semibold uppercase tracking-wide opacity-90">Diskon</span>
+                  <span className="text-2xl font-extrabold leading-tight">{v.value}</span>
+                  {/* takik */}
+                  <span className="absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full bg-bg" aria-hidden />
+                  <span className="absolute -bottom-2.5 -right-2.5 h-5 w-5 rounded-full bg-bg" aria-hidden />
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col border-l-2 border-dashed border-line p-4">
+                  <p className="font-semibold text-ink">{v.title}</p>
+                  <p className="mt-0.5 text-sm text-body">{v.desc}</p>
+                  {v.minSpend && <p className="mt-1 text-xs text-muted">{v.minSpend}</p>}
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+                    <span className="rounded-md border border-dashed border-fjord/40 bg-fjord-light/40 px-2 py-1 font-mono text-xs font-bold tracking-wider text-fjord">{v.code}</span>
+                    <button
+                      onClick={() => claim(v)}
+                      className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold transition-all active:scale-95', done ? 'bg-success-bg text-success' : 'bg-fjord text-onaccent hover:bg-fjord-dark')}
+                    >
+                      {done ? <><Check className="h-4 w-4" /> Diklaim</> : <><Copy className="h-4 w-4" /> Klaim</>}
+                    </button>
+                  </div>
+                  <p className="mt-2 text-[11px] text-muted">Berlaku s.d. {v.validUntil}</p>
+                </div>
+              </div>
+            </Reveal>
+          )
+        })}
+      </ul>
+      <p className="mt-3 text-xs text-muted">Promo simulasi untuk prototype. Syarat dan ketentuan promo berlaku.</p>
+    </section>
+  )
+}
+
+// =====================================================================
+// Rekomendasi
+// =====================================================================
+function Recommendations({ firstName }: { firstName?: string }) {
+  const { state } = useStore()
+
+  const picks = useMemo(() => {
+    const avail = state.properties.filter((p) => p.verified && p.rooms.some((r) => !isRoomTaken(state, p.id, r.name)))
+    const minP = (p: Property) => Math.min(...p.rooms.map((r) => r.price))
+    const facCount = (p: Property) => new Set(p.rooms.flatMap((r) => r.facilities)).size
+    const free = (p: Property) => p.rooms.filter((r) => !isRoomTaken(state, p.id, r.name)).length
+    const reasons: { label: string; icon: typeof Star; why: (p: Property) => string; sort: (a: Property, b: Property) => number }[] = [
+      { label: 'Paling hemat', icon: PiggyBank, why: (p) => `Sewa mulai ${rupiah(minP(p))}/bulan, cocok untuk budget mahasiswa.`, sort: (a, b) => minP(a) - minP(b) },
+      { label: 'Fasilitas terlengkap', icon: Sparkles, why: (p) => `${facCount(p)} fasilitas, termasuk ${[...new Set(p.rooms.flatMap((r) => r.facilities))].slice(-2).join(' & ')}.`, sort: (a, b) => facCount(b) - facCount(a) },
+      { label: 'Banyak kamar kosong', icon: BedDouble, why: (p) => `${free(p)} kamar siap ditempati, bisa pilih sesuai selera.`, sort: (a, b) => free(b) - free(a) },
+    ]
+    const used = new Set<string>()
+    return reasons
+      .map((r) => {
+        const p = [...avail].sort(r.sort).find((x) => !used.has(x.id))
+        if (!p) return null
+        used.add(p.id)
+        return { ...r, p }
+      })
+      .filter((x): x is NonNullable<typeof x> => !!x)
+  }, [state])
+
+  if (!picks.length) return null
+  const [first, ...rest] = picks
+
+  return (
+    <section aria-labelledby="rekomendasi-title" className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
+      <SectionTitle icon={Star} eyebrow="Pilihan Scandinavian Residence" title={firstName ? `Rekomendasi untuk ${firstName}` : 'Rekomendasi dari kami'} />
+      <div className="mt-6 grid gap-5 lg:grid-cols-2">
+        <Reveal>
+          <RecoCard item={first} big />
+        </Reveal>
+        <div className="grid gap-5">
+          {rest.map((r, i) => (
+            <Reveal key={r.p.id} delay={(i + 1) * 90}>
+              <RecoCard item={r} />
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function RecoCard({ item, big }: { item: { label: string; icon: typeof Star; why: (p: Property) => string; p: Property }; big?: boolean }) {
+  const { state } = useStore()
+  const { p } = item
+  const flash = bestFlash(state, p)
+  const min = Math.min(...p.rooms.map((r) => r.price))
+  return (
+    <Link to={`/kos/${p.id}`} className={cn('group relative flex h-full overflow-hidden rounded-2xl border border-line bg-card shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift', big ? 'flex-col' : 'flex-col sm:flex-row')}>
+      <div className={cn('relative overflow-hidden', big ? 'aspect-[16/10]' : 'aspect-[16/10] sm:aspect-auto sm:w-48 sm:shrink-0')}>
+        <Photo src={p.photo} alt={`Foto ${p.name}`} className="h-full w-full transition-transform duration-700 group-hover:scale-105" />
+        <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-ink/85 px-2.5 py-1 text-xs font-semibold text-bg backdrop-blur">
+          <item.icon className="h-3.5 w-3.5" aria-hidden /> {item.label}
+        </span>
+        {flash && <span className="absolute right-3 top-3 rounded-full bg-danger px-2.5 py-1 text-xs font-bold text-white">-{flash.pct}%</span>}
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        <p className="flex items-center gap-1.5 text-lg font-semibold text-ink">
+          {p.name} <BadgeCheck className="h-4 w-4 text-success" aria-label="Terverifikasi" />
+        </p>
+        <p className="mt-1 flex items-start gap-1 text-sm text-muted">
+          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {p.address}
+        </p>
+        <p className="mt-3 rounded-xl bg-fjord-light/50 px-3 py-2 text-sm text-body">
+          <span className="font-semibold text-fjord">Kenapa kami rekomendasikan: </span>
+          {item.why(p)}
+        </p>
+        <div className="mt-auto flex items-end justify-between pt-4">
+          <PriceTag normal={min} promo={flash?.cheapest} />
+          <span className="inline-flex items-center gap-1 text-sm font-semibold text-fjord">
+            Lihat <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+          </span>
+        </div>
+      </div>
+    </Link>
+  )
+}
+
+// =====================================================================
+// Kartu kos (daftar semua)
+// =====================================================================
+function PriceTag({ normal, promo }: { normal: number; promo?: number }) {
+  const showPromo = promo !== undefined && promo < normal
+  return (
+    <div>
+      <p className="text-xs text-muted">Mulai dari {showPromo && <span className="line-through tabular-nums">{rupiah(normal)}</span>}</p>
+      <p className={cn('text-lg font-bold tabular-nums', showPromo && 'text-danger')}>
+        {rupiah(showPromo ? promo! : normal)}
+        <span className="text-sm font-normal text-muted">/bulan</span>
+      </p>
     </div>
+  )
+}
+
+function KosCard({ p }: { p: Property }) {
+  const { state } = useStore()
+  const minPrice = Math.min(...p.rooms.map((r) => r.price))
+  const free = p.rooms.filter((r) => !isRoomTaken(state, p.id, r.name)).length
+  const facilities = [...new Set(p.rooms.flatMap((r) => r.facilities))]
+  const flash = bestFlash(state, p)
+  return (
+    <Link to={`/kos/${p.id}`} className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fjord">
+      <Card lift className="flex h-full flex-col overflow-hidden">
+        <div className="relative overflow-hidden">
+          <Photo src={p.photo} alt={`Foto ${p.name}`} className="aspect-[4/3] w-full transition-transform duration-700 group-hover:scale-[1.04]" />
+          <Badge tone={free ? 'success' : 'neutral'} className="absolute left-3 top-3 shadow-soft">
+            {free ? `${free} kamar tersedia` : 'Penuh'}
+          </Badge>
+          {flash && (
+            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-danger px-2.5 py-1 text-xs font-bold text-white shadow-soft">
+              <Zap className="h-3.5 w-3.5 fill-current" aria-hidden /> Diskon s.d. {flash.pct}%
+            </span>
+          )}
+        </div>
+        <div className="flex flex-1 flex-col p-5">
+          <h3 className="flex items-center gap-1.5 text-lg font-semibold">
+            {p.name} <BadgeCheck className="h-4 w-4 text-success" aria-label="Terverifikasi" />
+          </h3>
+          <p className="mt-1 flex items-start gap-1 text-sm text-muted">
+            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {p.address}, {p.city}
+          </p>
+          <p className="mt-3 flex flex-wrap gap-1.5">
+            {facilities.slice(0, 5).map((f) => (
+              <span key={f} className="rounded-md bg-bg px-2 py-0.5 text-xs text-muted">{f}</span>
+            ))}
+          </p>
+          <div className="mt-auto flex items-end justify-between pt-5">
+            <PriceTag normal={minPrice} promo={flash?.cheapest} />
+            <span className="inline-flex items-center gap-1 text-sm font-semibold text-fjord">
+              <BedDouble className="h-4 w-4" aria-hidden /> {p.rooms.length} kamar
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+            </span>
+          </div>
+        </div>
+      </Card>
+    </Link>
   )
 }
