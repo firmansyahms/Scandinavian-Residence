@@ -1,9 +1,11 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import {
   BadgeCheck, Building2, Camera, CheckCircle2, FileSignature, Fingerprint, GraduationCap, KeyRound, Landmark, Lock, Menu, MessageSquareWarning,
-  ReceiptText, ShieldCheck, Ghost, Scissors, Send, Wallet, X, Clock, BarChart3, UserCheck, Scale,
+  ReceiptText, ShieldCheck, Ghost, Scissors, Send, Wallet, X, Clock, BarChart3, UserCheck, Scale, LayoutDashboard,
 } from 'lucide-react'
+import { useStore } from '@/store/store'
+import { cn } from '@/lib/utils'
 import { Accordion, Badge, ButtonLink, Card } from '@/components/ui'
 import { Logo, Photo, Reveal } from '@/components/common'
 import { ThemeToggle } from '@/lib/theme'
@@ -13,67 +15,116 @@ import { PARTNER_PJP } from '@/config/app'
 import { PHOTOS } from '@/lib/images'
 import { rupiah } from '@/lib/format'
 
-const NAV = [
-  { href: '#cara-kerja', label: 'Cara Kerja' },
-  { href: '#biaya', label: 'Biaya' },
-  { href: '#keamanan', label: 'Keamanan' },
-  { href: '#faq', label: 'FAQ' },
+const NAV: { label: string; to?: string; hash?: string }[] = [
+  { to: '/kos', label: 'Cari Kos' },
+  { hash: 'cara-kerja', label: 'Cara Kerja' },
+  { hash: 'biaya', label: 'Biaya' },
+  { hash: 'keamanan', label: 'Keamanan' },
+  { hash: 'faq', label: 'FAQ' },
 ]
 
-export default function Landing() {
+/** Navbar publik: dipakai di landing dan halaman Cari Kos. */
+export function SiteHeader() {
   const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  const { me } = useStore()
+  const onLanding = pathname === '/'
+
+  const navLink = (n: (typeof NAV)[number], cls: string) => {
+    const close = () => setOpen(false)
+    if (n.to) {
+      const active = pathname.startsWith(n.to)
+      return (
+        <Link key={n.label} to={n.to} onClick={close} aria-current={active ? 'page' : undefined} className={cn(cls, active && 'text-ink')}>
+          {n.label}
+        </Link>
+      )
+    }
+    return onLanding ? (
+      <a key={n.label} href={`#${n.hash}`} onClick={close} className={cls}>
+        {n.label}
+      </a>
+    ) : (
+      <Link key={n.label} to={`/#${n.hash}`} onClick={close} className={cls}>
+        {n.label}
+      </Link>
+    )
+  }
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-bg/90 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+        <Link to="/" aria-label="Scandinavian Residence, beranda">
+          <Logo />
+        </Link>
+        <nav aria-label="Navigasi utama" className="hidden items-center gap-8 md:flex">
+          {NAV.map((n) => navLink(n, 'text-sm font-medium text-muted hover:text-ink'))}
+        </nav>
+        <div className="hidden items-center gap-1.5 md:flex">
+          <ThemeToggle />
+          {me ? (
+            <ButtonLink to="/app" size="sm">
+              <LayoutDashboard className="h-4 w-4" /> Buka Dasbor
+            </ButtonLink>
+          ) : (
+            <>
+              <ButtonLink to="/masuk" variant="ghost" size="sm">
+                Masuk
+              </ButtonLink>
+              <ButtonLink to="/daftar" variant="outline" size="sm">
+                Daftar
+              </ButtonLink>
+              <ButtonLink to="/masuk" size="sm">
+                Coba Demo
+              </ButtonLink>
+            </>
+          )}
+        </div>
+        <div className="flex items-center gap-1 md:hidden">
+          <ThemeToggle />
+          <button className="rounded-xl p-2" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Tutup menu' : 'Buka menu'}>
+            {open ? <X className="h-6 w-6 animate-spin-once" /> : <Menu className="h-6 w-6 animate-spin-once" />}
+          </button>
+        </div>
+      </div>
+      {open && (
+        <nav aria-label="Navigasi utama (HP)" className="animate-slide-down border-t border-line bg-bg px-4 pb-4 md:hidden">
+          {NAV.map((n) => navLink(n, 'block border-b border-line py-3 text-sm font-medium'))}
+          {me ? (
+            <ButtonLink to="/app" className="mt-4 w-full">
+              Buka Dasbor
+            </ButtonLink>
+          ) : (
+            <>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <ButtonLink to="/masuk" variant="outline">Masuk</ButtonLink>
+                <ButtonLink to="/daftar" variant="outline">Daftar</ButtonLink>
+              </div>
+              <ButtonLink to="/masuk" className="mt-2 w-full">
+                Coba Demo
+              </ButtonLink>
+            </>
+          )}
+        </nav>
+      )}
+    </header>
+  )
+}
+
+export default function Landing() {
   const sample = initialPaymentBreakdown(FEES.sampleRent, FEES.sampleDeposit)
+  const { hash } = useLocation()
+
+  // Datang dari halaman lain lewat tautan "/#cara-kerja": gulir ke bagiannya.
+  useEffect(() => {
+    if (!hash) return
+    const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 60)
+    return () => clearTimeout(t)
+  }, [hash])
+
   return (
     <div className="bg-bg">
-      {/* Navbar */}
-      <header className="sticky top-0 z-40 border-b border-line/70 bg-bg/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link to="/" aria-label="Scandinavian Residence, beranda">
-            <Logo />
-          </Link>
-          <nav aria-label="Navigasi landing" className="hidden items-center gap-8 md:flex">
-            {NAV.map((n) => (
-              <a key={n.href} href={n.href} className="text-sm font-medium text-muted hover:text-ink">
-                {n.label}
-              </a>
-            ))}
-          </nav>
-          <div className="hidden items-center gap-1.5 md:flex">
-            <ThemeToggle />
-            <ButtonLink to="/masuk" variant="ghost" size="sm">
-              Masuk
-            </ButtonLink>
-            <ButtonLink to="/daftar" variant="outline" size="sm">
-              Daftar
-            </ButtonLink>
-            <ButtonLink to="/masuk" size="sm">
-              Coba Demo
-            </ButtonLink>
-          </div>
-          <div className="flex items-center gap-1 md:hidden">
-            <ThemeToggle />
-            <button className="rounded-xl p-2" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Tutup menu' : 'Buka menu'}>
-              {open ? <X className="h-6 w-6 animate-spin-once" /> : <Menu className="h-6 w-6 animate-spin-once" />}
-            </button>
-          </div>
-        </div>
-        {open && (
-          <nav aria-label="Navigasi landing (HP)" className="animate-slide-down border-t border-line bg-bg px-4 pb-4 md:hidden">
-            {NAV.map((n) => (
-              <a key={n.href} href={n.href} onClick={() => setOpen(false)} className="block border-b border-line py-3 text-sm font-medium">
-                {n.label}
-              </a>
-            ))}
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <ButtonLink to="/masuk" variant="outline">Masuk</ButtonLink>
-              <ButtonLink to="/daftar" variant="outline">Daftar</ButtonLink>
-            </div>
-            <ButtonLink to="/masuk" className="mt-2 w-full">
-              Coba Demo
-            </ButtonLink>
-          </nav>
-        )}
-      </header>
+      <SiteHeader />
 
       <main id="konten">
         {/* Hero */}
@@ -371,6 +422,7 @@ export function SiteFooter() {
           </p>
         </div>
         <nav aria-label="Tautan footer" className="grid content-start gap-2 text-sm">
+          <Link to="/kos" className="font-medium text-ink hover:text-fjord">Cari Kos</Link>
           <Link to="/kebijakan-privasi" className="font-medium text-ink hover:text-fjord">Kebijakan Privasi</Link>
           <Link to="/syarat-ketentuan" className="font-medium text-ink hover:text-fjord">Syarat &amp; Ketentuan</Link>
           <Link to="/app/pengaduan" className="font-medium text-ink hover:text-fjord">Pusat Pengaduan</Link>

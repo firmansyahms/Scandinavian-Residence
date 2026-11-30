@@ -9,6 +9,7 @@ import { findAccount, loginAs, startLogin } from '@/store/actions'
 import { ROLE_LABEL } from '@/store/types'
 import { DEMO_OTP, DEMO_PIN } from '@/config/app'
 import { cn } from '@/lib/utils'
+import { takeReturnTo } from '@/lib/returnTo'
 
 /** Akun siap pakai untuk masuk lewat formulir (data fiktif). */
 export const DEMO_ACCOUNTS = [
@@ -42,7 +43,7 @@ export default function Login() {
   const quick = (id: string, name: string) => {
     act((s) => loginAs(s, id))
     toast(`Masuk sebagai ${name}.`)
-    nav('/app')
+    nav(takeReturnTo() ?? '/app')
   }
 
   const fill = (v: string) => {

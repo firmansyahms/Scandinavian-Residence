@@ -6,6 +6,7 @@ import { Alert, Button, CodeInput } from '@/components/ui'
 import { useToast } from '@/components/common'
 import { useStore } from '@/store/store'
 import { savePin } from '@/store/actions'
+import { takeReturnTo } from '@/lib/returnTo'
 
 export function pinProblem(pin: string): string | undefined {
   if (pin.length !== 6) return 'PIN harus 6 digit angka.'
@@ -39,7 +40,7 @@ export default function CreatePin() {
     }
     act((s) => savePin(s, me!.id, pin))
     toast('Akun siap! Selamat datang di Scandinavian Residence.')
-    nav('/app', { replace: true })
+    nav(takeReturnTo() ?? '/app', { replace: true })
   }
 
   return (

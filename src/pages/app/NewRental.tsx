@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { isRoomTaken } from '@/store/derive'
 import { ArrowLeft, BadgeCheck, Plus, Search, Smartphone, Trash2 } from 'lucide-react'
 import { Alert, Button, Card, CardBody, CardHeader, Field, Input, Money, PageHeader, RadioCard, Select, Textarea } from '@/components/ui'
 import { Photo, useToast } from '@/components/common'
@@ -16,21 +17,26 @@ export default function NewRental() {
   const { state, me, act } = useStore()
   const nav = useNavigate()
   const toast = useToast()
+  const [sp] = useSearchParams()
   const editing = id ? state.rentals.find((r) => r.id === id && r.studentId === me!.id) : undefined
+  // Kamar yang dipilih dari halaman publik Cari Kos (/kos/:id)
+  const preProp = !editing ? state.properties.find((p) => p.id === sp.get('kos') && p.verified) : undefined
+  const preRoomRaw = preProp?.rooms.find((r) => r.id === sp.get('kamar'))
+  const preRoom = preRoomRaw && !isRoomTaken(state, preProp!.id, preRoomRaw.name) ? preRoomRaw : undefined
 
   const [mode, setMode] = useState<'listing' | 'invite'>(editing ? (editing.invitedOwner ? 'invite' : 'listing') : 'listing')
   const [q, setQ] = useState('')
-  const [propertyId, setPropertyId] = useState(editing?.propertyId ?? '')
+  const [propertyId, setPropertyId] = useState(editing?.propertyId ?? (preRoom ? preProp!.id : ''))
   const [roomId, setRoomId] = useState(() => {
-    if (!editing?.propertyId) return ''
+    if (!editing?.propertyId) return preRoom?.id ?? ''
     return state.properties.find((p) => p.id === editing.propertyId)?.rooms.find((r) => r.name === editing.roomName)?.id ?? ''
   })
   const [invite, setInvite] = useState({ name: editing?.invitedOwner?.name ?? '', phone: editing?.invitedOwner?.phone ?? '', propertyName: editing?.invitedOwner ? editing.propertyName : '', address: editing?.invitedOwner ? editing.address : '' })
-  const [roomName, setRoomName] = useState(editing?.roomName ?? '')
+  const [roomName, setRoomName] = useState(editing?.roomName ?? preRoom?.name ?? '')
   const [startDate, setStartDate] = useState(dateInputValue(editing?.startDate ?? addDays(new Date(), 14)))
   const [months, setMonths] = useState(String(editing?.months ?? 6))
-  const [rent, setRent] = useState(String(editing?.rent ?? FEES.sampleRent))
-  const [deposit, setDeposit] = useState(String(editing?.deposit ?? FEES.sampleDeposit))
+  const [rent, setRent] = useState(String(editing?.rent ?? preRoom?.price ?? FEES.sampleRent))
+  const [deposit, setDeposit] = useState(String(editing?.deposit ?? preRoom?.deposit ?? FEES.sampleDeposit))
   const [rules, setRules] = useState<string[]>(editing?.rules ?? DEFAULT_RULES)
   const [newRule, setNewRule] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -141,7 +147,7 @@ export default function NewRental() {
                   {props.length === 0 && <p className="py-4 text-center text-sm text-muted">Kos tidak ditemukan. Coba kata lain atau undang pemilik kos.</p>}
                   {props.map((p) => {
                     const owner = state.users.find((u) => u.id === p.ownerId)
-                    const taken = (roomNm: string) => state.rentals.some((r) => r.propertyId === p.id && r.roomName === roomNm && !['selesai', 'dibatalkan_dana_kembali'].includes(r.status) && r.id !== editing?.id)
+                    const taken = (roomNm: string) => isRoomTaken(state, p.id, roomNm, editing?.id)
                     return (
                       <div key={p.id} className={cn('overflow-hidden rounded-xl border', propertyId === p.id ? 'border-fjord' : 'border-line')}>
                         <div className="flex gap-3 p-3">

@@ -9,6 +9,7 @@ import { verifyOtp } from '@/store/actions'
 import { DEMO_OTP } from '@/config/app'
 import { maskPhone } from '@/lib/format'
 import { nextOnboardingPath } from '@/store/derive'
+import { takeReturnTo } from '@/lib/returnTo'
 
 export default function Otp() {
   const { me, act, state } = useStore()
@@ -38,7 +39,7 @@ export default function Otp() {
     setTimeout(() => {
       act((s) => verifyOtp(s, me!.id))
       if (isLogin) toast(`Selamat datang kembali, ${me!.name}.`)
-      nav(isLogin ? nextOnboardingPath(me!) ?? '/app' : '/masuk/persetujuan', { replace: true })
+      nav(isLogin ? nextOnboardingPath(me!) ?? takeReturnTo() ?? '/app' : '/masuk/persetujuan', { replace: true })
     }, 600)
   }
 

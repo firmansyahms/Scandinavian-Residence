@@ -1,4 +1,4 @@
-import type { Bill, FundState, Rental, RentalStatus, User } from './types'
+import type { Bill, DemoState, FundState, Rental, RentalStatus, User } from './types'
 
 /** Langkah onboarding berikutnya yang belum selesai, atau null jika akun siap. */
 export function nextOnboardingPath(u: User): string | null {
@@ -138,4 +138,9 @@ export function endDate(r: Rental) {
   const d = new Date(r.startDate)
   d.setMonth(d.getMonth() + r.months)
   return d.toISOString()
+}
+
+/** Kamar sedang disewa atau sedang diajukan (sewa aktif yang belum selesai/dibatalkan). */
+export function isRoomTaken(state: DemoState, propertyId: string, roomName: string, exceptRentalId?: string) {
+  return state.rentals.some((r) => r.propertyId === propertyId && r.roomName === roomName && !['selesai', 'dibatalkan_dana_kembali'].includes(r.status) && r.id !== exceptRentalId)
 }
