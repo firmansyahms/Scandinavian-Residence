@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
-  BadgeCheck, Building2, Camera, CheckCircle2, FileSignature, Fingerprint, GraduationCap, KeyRound, Landmark, Lock, Menu, MessageSquareWarning,
-  ReceiptText, ShieldCheck, Ghost, Scissors, Send, Wallet, X, Clock, BarChart3, UserCheck, Scale, LayoutDashboard,
+  Building2, CheckCircle2, Facebook, GraduationCap, Headset, Instagram, Lock, Mail, Menu,
+  Ghost, Scissors, Send, X, Clock, BarChart3, UserCheck, Scale, LayoutDashboard,
 } from 'lucide-react'
 import { useStore } from '@/store/store'
 import { cn } from '@/lib/utils'
@@ -10,18 +10,26 @@ import { Accordion, Badge, ButtonLink, Card } from '@/components/ui'
 import { Logo, Photo, Reveal } from '@/components/common'
 import { ThemeToggle } from '@/lib/theme'
 import { FundFlowDiagram } from '@/components/escrow'
-import { FEE_TABLE, FEES, initialPaymentBreakdown } from '@/config/fees'
-import { PARTNER_PJP } from '@/config/app'
+import { FEES, initialPaymentBreakdown } from '@/config/fees'
+import { CONTACT_EMAIL, PARTNER_PJP, SOCIAL } from '@/config/app'
 import { PHOTOS } from '@/lib/images'
 import { rupiah } from '@/lib/format'
 
 const NAV: { label: string; to?: string; hash?: string }[] = [
   { to: '/kos', label: 'Cari Kos' },
-  { hash: 'cara-kerja', label: 'Cara Kerja' },
-  { hash: 'biaya', label: 'Biaya' },
-  { hash: 'keamanan', label: 'Keamanan' },
+  { to: '/bantuan', label: 'Pusat Bantuan' },
   { hash: 'faq', label: 'FAQ' },
 ]
+
+/** Datang lewat tautan berhash (mis. "/bantuan#biaya"): gulir ke bagiannya. */
+export function useHashScroll() {
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (!hash) return
+    const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 60)
+    return () => clearTimeout(t)
+  }, [hash])
+}
 
 /** Navbar publik: dipakai di landing dan halaman Cari Kos. */
 export function SiteHeader() {
@@ -113,14 +121,7 @@ export function SiteHeader() {
 
 export default function Landing() {
   const sample = initialPaymentBreakdown(FEES.sampleRent, FEES.sampleDeposit)
-  const { hash } = useLocation()
-
-  // Datang dari halaman lain lewat tautan "/#cara-kerja": gulir ke bagiannya.
-  useEffect(() => {
-    if (!hash) return
-    const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 60)
-    return () => clearTimeout(t)
-  }, [hash])
+  useHashScroll()
 
   return (
     <div className="bg-bg">
@@ -142,9 +143,9 @@ export default function Landing() {
               <ButtonLink to="/masuk" size="lg">
                 Coba Demo
               </ButtonLink>
-              <a href="#cara-kerja" className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-card px-6 font-semibold text-ink transition-all duration-200 hover:-translate-y-px hover:bg-bg active:scale-[0.97]">
+              <Link to="/bantuan#cara-kerja" className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-card px-6 font-semibold text-ink transition-all duration-200 hover:-translate-y-px hover:bg-bg active:scale-[0.97]">
                 Lihat Cara Kerja
-              </a>
+              </Link>
             </div>
           </div>
           <div className="relative animate-scale-in [animation-delay:150ms]">
@@ -197,26 +198,6 @@ export default function Landing() {
           </div>
         </Section>
 
-        {/* Cara kerja */}
-        <Section id="cara-kerja" eyebrow="Cara kerja" title="Lima langkah, dana tetap terlindungi" muted>
-          <ol className="grid gap-4 md:grid-cols-5">
-            {[
-              { icon: FileSignature, t: 'Sepakati perjanjian', d: 'Isi kamar, harga, deposit, dan aturan potongan. Pemilik menyetujui.' },
-              { icon: Wallet, t: 'Bayar ke escrow', d: 'Bayar via VA atau QRIS. Dana ditahan di rekening escrow mitra.' },
-              { icon: Camera, t: 'Check-in & cek kamar', d: 'Isi checklist kondisi kamar dengan foto. Pemilik mengonfirmasi.' },
-              { icon: Building2, t: 'Sewa diteruskan', d: 'Sewa bulan pertama diteruskan ke pemilik. Deposit tetap ditahan.' },
-              { icon: KeyRound, t: 'Deposit kembali', d: 'Saat pindah, deposit dikembalikan berdasarkan foto masuk vs keluar.' },
-            ].map((x, i) => (
-              <Reveal as="li" key={x.t} delay={i * 90} className="hover-lift group relative rounded-xl border border-line bg-card p-5">
-                <span className="text-xs font-bold text-wood">Langkah {i + 1}</span>
-                <x.icon className="mt-3 h-6 w-6 text-fjord transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110" aria-hidden />
-                <h3 className="mt-3 font-semibold">{x.t}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted">{x.d}</p>
-              </Reveal>
-            ))}
-          </ol>
-        </Section>
-
         {/* Alur dana */}
         <Section id="alur-dana" eyebrow="Alur dana" title="Ke mana uangmu pergi, dan kapan">
           <p className="-mt-4 mb-8 max-w-2xl text-muted">Scandinavian Residence tidak pernah memegang dana pengguna. Kami hanya mengirim instruksi “teruskan” atau “kembalikan” ke Bank/PJP mitra berizin Bank Indonesia.</p>
@@ -255,79 +236,6 @@ export default function Landing() {
               </Reveal>
             ))}
           </div>
-        </Section>
-
-        {/* Biaya */}
-        <Section id="biaya" eyebrow="Biaya transparan" title="Semua biaya terlihat sebelum kamu membayar">
-          <Reveal className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-            <Card className="overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[520px] text-sm">
-                  <caption className="sr-only">Tabel biaya layanan</caption>
-                  <thead className="bg-bg/70 text-left text-xs uppercase tracking-wide text-muted">
-                    <tr>
-                      <th scope="col" className="px-5 py-3 font-semibold">Nama biaya</th>
-                      <th scope="col" className="px-5 py-3 font-semibold">Nominal</th>
-                      <th scope="col" className="px-5 py-3 font-semibold">Siapa yang membayar</th>
-                      <th scope="col" className="px-5 py-3 font-semibold">Kapan dibayar</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {FEE_TABLE.map((f) => (
-                      <tr key={f.name} className="transition-colors hover:bg-bg/60">
-                        <th scope="row" className="px-5 py-3.5 text-left font-semibold text-ink">{f.name}</th>
-                        <td className="px-5 py-3.5 tabular-nums">{f.amount === null ? f.amountLabel : rupiah(f.amount)}</td>
-                        <td className="px-5 py-3.5">{f.payer}</td>
-                        <td className="px-5 py-3.5 text-muted">{f.when}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-            <Card className="p-6">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">Contoh pembayaran awal</p>
-              <dl className="mt-4 divide-y divide-line text-sm">
-                {sample.items.map((i) => (
-                  <div key={i.label} className="flex justify-between py-2.5">
-                    <dt className="text-muted">{i.label}</dt>
-                    <dd className="font-medium tabular-nums">{rupiah(i.amount)}</dd>
-                  </div>
-                ))}
-                <div className="flex justify-between pt-3">
-                  <dt className="font-semibold">Total dibayar mahasiswa</dt>
-                  <dd className="text-lg font-bold tabular-nums">{rupiah(sample.total)}</dd>
-                </div>
-              </dl>
-              <p className="mt-4 rounded-xl bg-sage-light p-3 text-xs leading-relaxed text-body">
-                Pemilik menerima {rupiah(FEES.sampleRent - FEES.monthlyServiceFee)} per bulan setelah biaya layanan {rupiah(FEES.monthlyServiceFee)}. Deposit {rupiah(FEES.sampleDeposit)} tetap di escrow sampai kamu pindah.
-              </p>
-            </Card>
-          </Reveal>
-        </Section>
-
-        {/* Keamanan */}
-        <Section id="keamanan" eyebrow="Keamanan & pelindungan konsumen" title="Dirancang untuk melindungi kamu" muted>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { icon: Fingerprint, t: 'e-KYC', d: 'Identitas mahasiswa dan pemilik diverifikasi lewat mitra e-KYC (simulasi) sebelum bertransaksi.' },
-              { icon: KeyRound, t: 'PIN & OTP', d: 'Masuk dengan OTP ke nomor HP, setiap pembayaran dikonfirmasi dengan PIN 6 digit.' },
-              { icon: ShieldCheck, t: 'Persetujuan data (UU PDP)', d: 'Persetujuan data pribadi yang jelas sesuai UU No. 27 Tahun 2022, dan bisa ditarik kapan saja.' },
-              { icon: Landmark, t: 'Dana di rekening escrow mitra', d: 'Dana disimpan di Bank/PJP mitra berizin BI (simulasi), bukan di rekening kami.' },
-              { icon: MessageSquareWarning, t: 'Saluran pengaduan', d: 'Pusat pengaduan dengan nomor tiket, target waktu respons, dan jalur eskalasi.' },
-              { icon: ReceiptText, t: 'Jejak yang tidak bisa diubah', d: 'Setiap kejadian tercatat di log aktivitas lengkap dengan siapa, kapan, dan apa.' },
-            ].map((x, i) => (
-              <Reveal key={x.t} delay={(i % 3) * 90} className="hover-lift group rounded-xl border border-line bg-card p-5">
-                <x.icon className="h-6 w-6 text-fjord transition-transform duration-300 group-hover:scale-110" aria-hidden />
-                <h3 className="mt-3 font-semibold">{x.t}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted">{x.d}</p>
-              </Reveal>
-            ))}
-          </div>
-          <p className="mt-6 flex items-start gap-2 rounded-xl border border-line bg-card p-4 text-sm text-muted">
-            <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden />
-            Dirancang mengacu pada PBI No. 10/2025 dan PBI No. 6/2026. Prototype ini belum memiliki izin dan tidak memproses dana sungguhan.
-          </p>
         </Section>
 
         {/* Stat strip */}
@@ -394,7 +302,7 @@ export default function Landing() {
   )
 }
 
-function Section({ id, eyebrow, title, children, muted }: { id: string; eyebrow: string; title: string; children: React.ReactNode; muted?: boolean }) {
+export function Section({ id, eyebrow, title, children, muted }: { id: string; eyebrow: string; title: string; children: React.ReactNode; muted?: boolean }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={muted ? 'scroll-mt-16 border-y border-line/70 bg-sand/60 py-16 sm:py-20' : 'scroll-mt-16 py-16 sm:py-20'}>
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -410,24 +318,62 @@ function Section({ id, eyebrow, title, children, muted }: { id: string; eyebrow:
   )
 }
 
+const footLink = 'text-sm text-body hover:text-fjord'
+
+function FooterCol({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <nav aria-label={title} className="flex flex-col items-start gap-3">
+      <p className="mb-1 text-sm font-bold uppercase tracking-wide text-ink">{title}</p>
+      {children}
+    </nav>
+  )
+}
+
 export function SiteFooter() {
   return (
     <footer className="border-t border-line bg-card">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 pb-24 sm:px-6 md:grid-cols-[1.5fr_1fr] lg:pb-10">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.1fr]">
         <div>
           <Logo />
-          <p className="mt-3 max-w-md text-sm text-muted">Booking aman, deposit kembali utuh.</p>
-          <p className="mt-4 max-w-lg rounded-xl bg-bg p-3 text-xs leading-relaxed text-muted">
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-body">Booking kos aman dengan escrow. Deposit kembali utuh, sewa diteruskan setelah kamar sesuai.</p>
+          <p className="mt-4 max-w-sm rounded-xl bg-bg p-3 text-xs leading-relaxed text-muted">
             Disclaimer: Ini adalah prototype tugas kuliah Teknologi Keuangan. Semua data, nama orang, nama kos, bank, dan transaksi adalah simulasi. Tidak ada dana sungguhan yang diproses, dan layanan ini tidak berizin.
           </p>
         </div>
-        <nav aria-label="Tautan footer" className="grid content-start gap-2 text-sm">
-          <Link to="/kos" className="font-medium text-ink hover:text-fjord">Cari Kos</Link>
-          <Link to="/kebijakan-privasi" className="font-medium text-ink hover:text-fjord">Kebijakan Privasi</Link>
-          <Link to="/syarat-ketentuan" className="font-medium text-ink hover:text-fjord">Syarat &amp; Ketentuan</Link>
-          <Link to="/app/pengaduan" className="font-medium text-ink hover:text-fjord">Pusat Pengaduan</Link>
-          <p className="mt-4 text-xs text-muted">© {new Date().getFullYear()} Scandinavian Residence (fiktif)</p>
-        </nav>
+        <FooterCol title="Scandinavian Residence">
+          <Link to="/kos" className={footLink}>Cari Kos</Link>
+          <Link to="/bantuan" className={footLink}>Pusat Bantuan</Link>
+          <Link to="/#faq" className={footLink}>FAQ</Link>
+          <Link to="/masuk" className={footLink}>Coba Demo</Link>
+        </FooterCol>
+        <FooterCol title="Kebijakan">
+          <Link to="/kebijakan-privasi" className={footLink}>Kebijakan Privasi</Link>
+          <Link to="/syarat-ketentuan" className={footLink}>Syarat dan Ketentuan Umum</Link>
+        </FooterCol>
+        <FooterCol title="Hubungi Kami">
+          <a href={`mailto:${CONTACT_EMAIL}`} className={cn(footLink, 'inline-flex items-center gap-2')}>
+            <Mail className="h-4 w-4 shrink-0" aria-hidden /> {CONTACT_EMAIL}
+          </a>
+          <Link to="/app/pengaduan" className={cn(footLink, 'inline-flex items-center gap-2')}>
+            <Headset className="h-4 w-4 shrink-0" aria-hidden /> Pusat Pengaduan
+          </Link>
+          <div className="mt-2 flex items-center gap-4">
+            <a href={SOCIAL.facebook} target="_blank" rel="noreferrer" aria-label="Facebook" className="text-ink hover:text-fjord">
+              <Facebook className="h-5 w-5" />
+            </a>
+            <a href={SOCIAL.x} target="_blank" rel="noreferrer" aria-label="X" className="text-ink hover:text-fjord">
+              <svg viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px]" aria-hidden>
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+              </svg>
+            </a>
+            <a href={SOCIAL.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className="text-ink hover:text-fjord">
+              <Instagram className="h-5 w-5" />
+            </a>
+          </div>
+        </FooterCol>
+      </div>
+      <div className="border-t border-line">
+        <p className="mx-auto max-w-6xl px-4 py-5 pb-24 text-xs text-muted sm:px-6 lg:pb-5">© {new Date().getFullYear()} Scandinavian Residence (fiktif)</p>
       </div>
     </footer>
   )

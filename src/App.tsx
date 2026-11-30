@@ -6,6 +6,7 @@ import { nextOnboardingPath } from './store/derive'
 import Landing from './pages/Landing'
 import KosList from './pages/kos/KosList'
 import KosDetail from './pages/kos/KosDetail'
+import Help from './pages/Help'
 import { PrivacyPolicy, Terms } from './pages/Legal'
 import NotFound from './pages/NotFound'
 import Login from './pages/onboarding/Login'
@@ -70,6 +71,7 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/kos" element={<KosList />} />
         <Route path="/kos/:id" element={<KosDetail />} />
+        <Route path="/bantuan" element={<Help />} />
         <Route path="/kebijakan-privasi" element={<PrivacyPolicy />} />
         <Route path="/syarat-ketentuan" element={<Terms />} />
         <Route path="/masuk" element={<Login />} />
