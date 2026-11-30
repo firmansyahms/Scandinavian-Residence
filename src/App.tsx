@@ -7,7 +7,6 @@ import Landing from './pages/Landing'
 import KosList from './pages/kos/KosList'
 import KosDetail from './pages/kos/KosDetail'
 import Help from './pages/Help'
-import { PrivacyPolicy, Terms } from './pages/Legal'
 import NotFound from './pages/NotFound'
 import Login from './pages/onboarding/Login'
 import Register from './pages/onboarding/Register'
@@ -73,8 +72,10 @@ export default function App() {
         <Route path="/kos" element={<KosList />} />
         <Route path="/kos/:id" element={<KosDetail />} />
         <Route path="/bantuan" element={<Help />} />
-        <Route path="/kebijakan-privasi" element={<PrivacyPolicy />} />
-        <Route path="/syarat-ketentuan" element={<Terms />} />
+        <Route path="/bantuan/:topic" element={<Help />} />
+        <Route path="/bantuan/:topic/:article" element={<Help />} />
+        <Route path="/kebijakan-privasi" element={<Navigate to="/bantuan/kebijakan-privasi/umum" replace />} />
+        <Route path="/syarat-ketentuan" element={<Navigate to="/bantuan/syarat-ketentuan/umum" replace />} />
         <Route path="/masuk" element={<Login />} />
         <Route path="/daftar" element={<Register />} />
         <Route path="/masuk/otp" element={<RequireSession><Otp /></RequireSession>} />

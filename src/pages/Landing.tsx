@@ -144,7 +144,7 @@ export default function Landing() {
               <ButtonLink to="/masuk" size="lg">
                 Coba Demo
               </ButtonLink>
-              <Link to="/bantuan#cara-kerja" className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-card px-6 font-semibold text-ink transition-all duration-200 hover:-translate-y-px hover:bg-bg active:scale-[0.97]">
+              <Link to="/bantuan/cara-kerja" className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-card px-6 font-semibold text-ink transition-all duration-200 hover:-translate-y-px hover:bg-bg active:scale-[0.97]">
                 Lihat Cara Kerja
               </Link>
             </div>
@@ -359,8 +359,8 @@ export function SiteFooter() {
           <Link to="/#faq" className={footLink}>FAQ</Link>
         </FooterCol>
         <FooterCol title="Kebijakan">
-          <Link to="/kebijakan-privasi" className={footLink}>Kebijakan Privasi</Link>
-          <Link to="/syarat-ketentuan" className={footLink}>Syarat dan Ketentuan Umum</Link>
+          <Link to="/bantuan/kebijakan-privasi" className={footLink}>Kebijakan Privasi</Link>
+          <Link to="/bantuan/syarat-ketentuan" className={footLink}>Syarat dan Ketentuan</Link>
         </FooterCol>
         <FooterCol title="Hubungi Kami">
           <a href={GMAIL_COMPOSE} target="_blank" rel="noopener noreferrer" className={cn(footLink, 'inline-flex items-center gap-2')}>

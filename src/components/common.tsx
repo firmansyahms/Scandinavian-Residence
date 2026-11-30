@@ -104,8 +104,10 @@ export function DisclaimerPopup() {
         if (e.target === e.currentTarget && phase === 'out') setPhase('hidden')
       }}
       className={cn(
-        'no-print group fixed bottom-[8.25rem] right-4 z-40 w-[min(calc(100vw-2rem),340px)] origin-bottom-right lg:bottom-[5.25rem] lg:right-6',
-        phase === 'in' ? 'animate-popup-in' : 'animate-popup-out',
+        // HP & tablet: di bagian atas layar, turun dari atas. Desktop: di atas tombol "Beri Masukan", masuk dari kanan ke kiri.
+        'no-print group fixed inset-x-3 top-3 z-[60] mx-auto max-w-md sm:inset-x-6',
+        'lg:inset-x-auto lg:bottom-[5.25rem] lg:right-6 lg:top-auto lg:mx-0 lg:w-[min(calc(100vw-3rem),360px)] lg:max-w-none',
+        phase === 'in' ? 'animate-popup-top-in lg:animate-popup-right-in' : 'animate-popup-top-out lg:animate-popup-right-out',
       )}
     >
       <div className="relative overflow-hidden rounded-2xl border border-wood/40 bg-card shadow-lift">
@@ -115,7 +117,7 @@ export function DisclaimerPopup() {
             <TriangleAlert className="relative h-[18px] w-[18px] animate-wiggle" aria-hidden />
           </span>
           <div>
-            <p className="text-sm font-bold text-ink">Ini hanya prototype</p>
+            <p className="text-sm font-bold text-ink">INI HANYA PROTOTYPE</p>
             <p className="mt-1 text-xs leading-relaxed text-body">
               Prototype tugas kuliah Teknologi Keuangan. Semua data, nama orang, nama kos, bank, dan transaksi adalah simulasi. Tidak ada dana sungguhan yang diproses, dan layanan ini tidak berizin.
             </p>
@@ -132,7 +134,7 @@ export function DisclaimerPopup() {
         />
       </div>
       {/* Ekor yang menunjuk ke tombol Beri Masukan */}
-      <span className="absolute -bottom-1.5 right-10 h-3 w-3 rotate-45 border-b border-r border-wood/40 bg-card" aria-hidden />
+      <span className="absolute -bottom-1.5 right-10 hidden h-3 w-3 rotate-45 border-b border-r border-wood/40 bg-card lg:block" aria-hidden />
     </div>
   )
 }
