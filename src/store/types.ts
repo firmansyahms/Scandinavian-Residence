@@ -58,6 +58,12 @@ export interface Room {
   facilities: string[]
 }
 
+/** Jarak ke tempat penting (id dari katalog src/config/locations.ts). */
+export interface NearPlace {
+  id: string
+  km: number
+}
+
 export interface Property {
   id: string
   name: string
@@ -67,6 +73,8 @@ export interface Property {
   verified: boolean
   photo: string
   rooms: Room[]
+  /** Lokasi untuk pencarian berdasarkan kampus / area / stasiun. */
+  location?: { area: string; near: NearPlace[] }
 }
 
 export type CondStatus = 'baik' | 'catatan'

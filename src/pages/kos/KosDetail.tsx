@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, BadgeCheck, CheckCircle2, Lock, LogIn, MapPin, ShieldCheck, UserPlus } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, CheckCircle2, GraduationCap, Lock, LogIn, MapPin, ShieldCheck, TrainFront, UserPlus } from 'lucide-react'
+import { formatKm, placeById } from '@/config/locations'
 import { Alert, Badge, Button, ButtonLink, Card, CardBody, CardHeader, Dialog, Money } from '@/components/ui'
 import { Photo, useToast } from '@/components/common'
 import { SiteFooter, SiteHeader } from '../Landing'
@@ -65,6 +66,24 @@ export default function KosDetail() {
                 <MapPin className="mt-1 h-4 w-4 shrink-0" aria-hidden /> {prop.address}, {prop.city}
               </p>
               <p className="mt-1 text-sm text-muted">Pemilik: {owner?.name ?? '—'} · identitas terverifikasi e-KYC (simulasi)</p>
+              {prop.location && prop.location.near.length > 0 && (
+                <ul className="mt-4 flex flex-wrap gap-2" aria-label="Lokasi terdekat">
+                  {[...prop.location.near]
+                    .sort((a, b) => a.km - b.km)
+                    .map((n) => {
+                      const pl = placeById(n.id)
+                      if (!pl) return null
+                      const Icon = pl.type === 'kampus' ? GraduationCap : TrainFront
+                      return (
+                        <li key={n.id}>
+                          <Link to={`/kos?lokasi=${pl.id}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-medium text-body transition-colors hover:border-fjord/40 hover:text-fjord">
+                            <Icon className="h-3.5 w-3.5 text-fjord" aria-hidden /> {pl.short} · {formatKm(n.km)}
+                          </Link>
+                        </li>
+                      )
+                    })}
+                </ul>
+              )}
             </div>
 
             <Card>

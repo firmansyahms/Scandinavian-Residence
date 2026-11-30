@@ -2,6 +2,7 @@ import { FEES, initialPaymentBreakdown, ownerNet } from '@/config/fees'
 import { PARTNER_BANK, DEMO_PIN, SLA } from '@/config/app'
 import { PHOTOS, samplePhoto } from '@/lib/images'
 import { addDays, addMonths } from '@/lib/utils'
+import { buildProperties } from './seedProperties'
 import type { Bill, ChecklistItem, Consent, DemoState, LogEntry, Rental, Transaction, User } from './types'
 
 export const CHECKLIST_ITEMS = ['Kasur', 'Lemari', 'Meja', 'Kipas/AC', 'Kamar mandi', 'Dinding & lantai', 'Kunci']
@@ -63,27 +64,7 @@ export function createSeed(): DemoState {
   const R = FEES.sampleRent
   const D = FEES.sampleDeposit
 
-  const properties = [
-    {
-      id: 'p-melati', name: 'Kos Melati', address: 'Jl. Kenanga Fiktif No. 12, Kel. Sukamaju', city: 'Kota Nusantara', ownerId: 'u-sari', verified: true, photo: PHOTOS.room1,
-      rooms: [
-        { id: 'k1', name: 'Kamar 1', price: R, deposit: D, facilities: ['Kasur', 'Lemari', 'Meja', 'Kipas', 'KM dalam'] },
-        { id: 'k2', name: 'Kamar 2', price: R, deposit: D, facilities: ['Kasur', 'Lemari', 'Meja', 'AC', 'KM dalam'] },
-        { id: 'k3', name: 'Kamar 3', price: R, deposit: D, facilities: ['Kasur', 'Lemari', 'Meja', 'Kipas', 'KM dalam'] },
-      ],
-    },
-    {
-      id: 'p-cemara', name: 'Kos Cemara Asri', address: 'Jl. Pinus Fiktif No. 5', city: 'Kota Nusantara', ownerId: 'u-hendra', verified: true, photo: PHOTOS.room2,
-      rooms: [
-        { id: 'c1', name: 'Kamar A1', price: 950_000, deposit: 950_000, facilities: ['Kasur', 'Lemari', 'Kipas', 'KM luar'] },
-        { id: 'c2', name: 'Kamar A2', price: 1_050_000, deposit: 1_000_000, facilities: ['Kasur', 'Lemari', 'Meja', 'Kipas', 'KM dalam'] },
-      ],
-    },
-    {
-      id: 'p-teduh', name: 'Rumah Teduh Residence', address: 'Jl. Birch Fiktif No. 21', city: 'Kota Nusantara', ownerId: 'u-lestari', verified: true, photo: PHOTOS.room3,
-      rooms: [{ id: 't1', name: 'Studio 1', price: 1_500_000, deposit: 1_500_000, facilities: ['Kasur', 'Lemari', 'Meja', 'AC', 'KM dalam', 'Dapur kecil'] }],
-    },
-  ]
+  const properties = buildProperties()
 
   const transactions: Transaction[] = []
   let txCounter = 100
@@ -98,7 +79,7 @@ export function createSeed(): DemoState {
   // ---------- Sewa 1: baru (siap didemokan dari awal) ----------
   const newStart = addDays(now, 14)
   const rentalNew: Rental = {
-    id: 'r-baru', code: 'SR-2026-0103', studentId: 'u-rina', ownerId: 'u-sari', propertyId: 'p-melati', propertyName: 'Kos Melati', address: 'Jl. Kenanga Fiktif No. 12, Kel. Sukamaju, Kota Nusantara', roomName: 'Kamar 3', photo: PHOTOS.room4,
+    id: 'r-baru', code: 'SR-2026-0103', studentId: 'u-rina', ownerId: 'u-sari', propertyId: 'p-melati', propertyName: 'Kos Melati', address: 'Gg. Melati No. 12, Pogung Baru, Yogyakarta', roomName: 'Kamar 3', photo: PHOTOS.room4,
     startDate: newStart.toISOString(), months: 6, rent: R, deposit: D, rules: DEFAULT_RULES, status: 'menunggu_persetujuan', firstRent: 'belum', depositState: 'belum',
     bills: Array.from({ length: 6 }, (_, i): Bill => ({ id: `b-baru-${i}`, month: addMonths(newStart, i).toISOString(), dueDate: addDays(addMonths(newStart, i), i === 0 ? -1 : 7).toISOString(), amount: R, initial: i === 0 })),
     log: [log(ago(0.2), 'Rina Aulia', 'mahasiswa', 'Mengajukan perjanjian sewa Kamar 3 di Kos Melati.')],
@@ -122,7 +103,7 @@ export function createSeed(): DemoState {
     activeBills[i].txId = tx({ rentalId: 'r-aktif', type: 'sewa_bulanan', amount: R, breakdown: [{ label: 'Sewa bulanan', amount: R }], position: 'diteruskan', method: i === 1 ? 'QRIS' : 'Virtual Account', date: paid, fromName: 'Rina Aulia', toName: `Ibu Sari Wulandari · ${PARTNER_BANK} ****1234`, studentId: 'u-rina', ownerId: 'u-sari', note: `Pemilik menerima Rp${ownerNet(R).toLocaleString('id-ID')} setelah biaya layanan Rp${FEES.monthlyServiceFee.toLocaleString('id-ID')}.` })
   }
   const rentalActive: Rental = {
-    id: 'r-aktif', code: 'SR-2026-0087', studentId: 'u-rina', ownerId: 'u-sari', propertyId: 'p-melati', propertyName: 'Kos Melati', address: 'Jl. Kenanga Fiktif No. 12, Kel. Sukamaju, Kota Nusantara', roomName: 'Kamar 2', photo: PHOTOS.room2,
+    id: 'r-aktif', code: 'SR-2026-0087', studentId: 'u-rina', ownerId: 'u-sari', propertyId: 'p-melati', propertyName: 'Kos Melati', address: 'Gg. Melati No. 12, Pogung Baru, Yogyakarta', roomName: 'Kamar 2', photo: PHOTOS.room2,
     startDate: aStartIso, months: 6, rent: R, deposit: D, rules: DEFAULT_RULES, status: 'sewa_aktif', firstRent: 'diteruskan', depositState: 'ditahan',
     checkin: { items: cleanChecklist('masuk'), note: 'Kamar bersih, semua perabot berfungsi.', submittedAt: aStartIso, confirmedAt: aStartIso },
     bills: activeBills,
@@ -163,7 +144,7 @@ export function createSeed(): DemoState {
   const refundTx = tx({ rentalId: 'r-selesai', type: 'pengembalian_deposit', amount: D - deduction, breakdown: [{ label: 'Deposit awal', amount: D }, { label: 'Potongan disetujui', amount: -deduction }], position: 'dikembalikan', date: refundDate, fromName: 'Rekening escrow PJP Mitra (Simulasi)', toName: `Rina Aulia · ${PARTNER_BANK} ****7788`, studentId: 'u-rina', ownerId: 'u-sari' })
   const outItems = cleanChecklist('keluar').map((c) => (c.item === 'Meja' ? { ...c, status: 'catatan' as const, note: 'Ada noda bekas cat di permukaan meja.' } : c))
   const rentalDone: Rental = {
-    id: 'r-selesai', code: 'SR-2025-0041', studentId: 'u-rina', ownerId: 'u-sari', propertyId: 'p-melati', propertyName: 'Kos Melati', address: 'Jl. Kenanga Fiktif No. 12, Kel. Sukamaju, Kota Nusantara', roomName: 'Kamar 1', photo: PHOTOS.room1,
+    id: 'r-selesai', code: 'SR-2025-0041', studentId: 'u-rina', ownerId: 'u-sari', propertyId: 'p-melati', propertyName: 'Kos Melati', address: 'Gg. Melati No. 12, Pogung Baru, Yogyakarta', roomName: 'Kamar 1', photo: PHOTOS.room1,
     startDate: dsIso, months: 6, rent: R, deposit: D, rules: DEFAULT_RULES, status: 'selesai', firstRent: 'diteruskan', depositState: 'dikembalikan',
     checkin: { items: cleanChecklist('masuk'), note: 'Kondisi baik.', submittedAt: dsIso, confirmedAt: dsIso },
     checkout: { date: deIso, items: outItems, note: 'Sudah dibersihkan, kunci dikembalikan.', submittedAt: deIso },

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { STORAGE_KEY } from '@/config/app'
 import { createSeed } from './seed'
+import { buildProperties } from './seedProperties'
 import type { DemoState, User } from './types'
 
 interface StoreValue {
@@ -13,12 +14,31 @@ interface StoreValue {
 
 const StoreContext = createContext<StoreValue | null>(null)
 
+/**
+ * Data lama di localStorage: tambahkan kos baru dari seed dan perbarui alamat/lokasi kos lama,
+ * tanpa menghapus akun, sewa, atau transaksi pengguna.
+ */
+function syncProperties(s: DemoState): DemoState {
+  for (const fresh of buildProperties()) {
+    const cur = s.properties.find((p) => p.id === fresh.id)
+    if (!cur) {
+      s.properties.push(fresh)
+    } else if (!cur.location) {
+      cur.address = fresh.address
+      cur.city = fresh.city
+      cur.location = fresh.location
+      for (const r of s.rentals) if (r.propertyId === cur.id) r.address = `${cur.address}, ${cur.city}`
+    }
+  }
+  return s
+}
+
 function load(): DemoState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DemoState
-      if (parsed && parsed.version === 1 && Array.isArray(parsed.users)) return parsed
+      if (parsed && parsed.version === 1 && Array.isArray(parsed.users)) return syncProperties(parsed)
     }
   } catch {
     /* data rusak → pakai seed */

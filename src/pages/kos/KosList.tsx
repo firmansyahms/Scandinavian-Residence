@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
-  ArrowRight, BadgeCheck, BedDouble, Check, ChevronLeft, ChevronRight, Copy, Eye, Flame, Gift, KeyRound, Lock, MapPin, PiggyBank, Search, ShieldCheck,
-  Sparkles, Star, Ticket, Zap,
+  ArrowRight, BadgeCheck, BedDouble, Check, ChevronLeft, ChevronRight, Copy, Eye, Flame, Gift, KeyRound, Lock, MapPin, Navigation, PiggyBank, Search, ShieldCheck,
+  Sparkles, Star, Ticket, X, Zap,
 } from 'lucide-react'
+import LocationPicker, { kosNear, type LocSelection } from './LocationPicker'
+import { POPULAR, formatKm, placeById } from '@/config/locations'
 import { Badge, Card } from '@/components/ui'
 import { Photo, Reveal, useToast } from '@/components/common'
 import { SiteFooter, SiteHeader } from '../Landing'
@@ -28,24 +30,47 @@ function bestFlash(state: DemoState, p: Property) {
   return { pct: top.pct, cheapest }
 }
 
+/** Jarak kos ke tempat terpilih (atau tempat terdekat bila tidak ada pilihan). */
+function nearInfo(p: Property, placeId?: string) {
+  const near = p.location?.near ?? []
+  const hit = placeId ? near.find((n) => n.id === placeId) : [...near].sort((a, b) => a.km - b.km)[0]
+  const place = hit && placeById(hit.id)
+  return hit && place ? { km: hit.km, place } : null
+}
+
 export default function KosList() {
   const { state, me } = useStore()
-  const [q, setQ] = useState('')
+  const [params, setParams] = useSearchParams()
   const [facility, setFacility] = useState<string>()
+  const [pickerOpen, setPickerOpen] = useState(false)
   const listRef = useRef<HTMLElement>(null)
 
+  // Lokasi terpilih disimpan di URL (?lokasi=ugm atau ?kota=Bandung) agar bisa dibagikan & tombol Back berfungsi.
+  const place = placeById(params.get('lokasi') ?? '')
+  const city = params.get('kota') ?? undefined
+  const locLabel = place ? place.short : city
+
   const verified = useMemo(() => state.properties.filter((p) => p.verified), [state.properties])
-  const list = useMemo(
-    () =>
-      verified
-        .filter((p) => (p.name + p.address + p.city).toLowerCase().includes(q.trim().toLowerCase()))
-        .filter((p) => !facility || p.rooms.some((r) => r.facilities.includes(facility))),
-    [verified, q, facility],
-  )
+  const list = useMemo(() => {
+    let out = verified
+    if (place) out = kosNear(out, place)
+    else if (city) out = out.filter((p) => p.city === city)
+    out = out.filter((p) => !facility || p.rooms.some((r) => r.facilities.includes(facility)))
+    if (place && place.type !== 'area') out = [...out].sort((a, b) => (nearInfo(a, place.id)?.km ?? 99) - (nearInfo(b, place.id)?.km ?? 99))
+    return out
+  }, [verified, place, city, facility])
 
   const freeRooms = verified.reduce((n, p) => n + p.rooms.filter((r) => !isRoomTaken(state, p.id, r.name)).length, 0)
   const minPrice = Math.min(...verified.flatMap((p) => p.rooms.map((r) => r.price)))
-  const goToList = () => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const cityCount = new Set(verified.map((p) => p.city)).size
+  const goToList = () => window.setTimeout(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
+
+  const select = (s: LocSelection) => {
+    setParams(s.kind === 'place' ? { lokasi: s.id } : { kota: s.name })
+    goToList()
+  }
+  const clearLoc = () => setParams({})
+  const closePicker = useCallback(() => setPickerOpen(false), [])
 
   return (
     <div className="bg-bg">
@@ -64,25 +89,27 @@ export default function KosList() {
                 <h1 className="mt-4 text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[48px]">Temukan kos impianmu, bayar tanpa was-was</h1>
                 <p className="mt-4 text-base text-white/80 sm:text-lg">Kos terverifikasi dengan pembayaran escrow. Deposit kembali utuh, sewa baru diteruskan setelah kamar sesuai.</p>
               </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  goToList()
-                }}
-                className="mt-8 flex max-w-xl animate-fade-up flex-col gap-2 rounded-2xl bg-card p-2 shadow-lift [animation-delay:300ms] sm:flex-row"
-              >
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" aria-hidden />
-                  <label htmlFor="hero-search" className="sr-only">Cari kos</label>
-                  <input id="hero-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama kos, jalan, atau kota" className="h-12 w-full rounded-xl bg-transparent pl-12 pr-3 text-sm text-ink placeholder:text-placeholder focus:outline-none" />
-                </div>
-                <button type="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-fjord px-6 font-semibold text-onaccent transition-all hover:bg-fjord-dark active:scale-[0.97]">
+              <div className="mt-8 flex max-w-xl animate-fade-up flex-col gap-2 rounded-2xl bg-card p-2 shadow-lift [animation-delay:300ms] sm:flex-row">
+                <button type="button" onClick={() => setPickerOpen(true)} className="flex h-12 flex-1 items-center gap-3 rounded-xl px-4 text-left text-sm hover:bg-bg">
+                  <MapPin className="h-5 w-5 shrink-0 text-fjord" aria-hidden />
+                  <span className={cn('truncate', locLabel ? 'font-semibold text-ink' : 'text-placeholder')}>{locLabel ? (place ? place.name : `Kota ${city}`) : 'Mau ngekos di dekat mana? Kampus, area, stasiun'}</span>
+                </button>
+                <button type="button" onClick={() => setPickerOpen(true)} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-fjord px-6 font-semibold text-onaccent transition-all hover:bg-fjord-dark active:scale-[0.97]">
                   <Search className="h-4 w-4" aria-hidden /> Cari Kos
                 </button>
-              </form>
+              </div>
+              <div className="mt-4 flex animate-fade-up flex-wrap items-center gap-2 [animation-delay:400ms]">
+                <span className="text-xs text-white/70">Populer:</span>
+                {POPULAR.kampus.slice(0, 6).map((id) => (
+                  <button key={id} onClick={() => select({ kind: 'place', id })} className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur transition-colors hover:bg-white/25">
+                    {placeById(id)?.short}
+                  </button>
+                ))}
+              </div>
               <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4 text-white">
                 {[
                   { k: 'Kos terverifikasi', v: verified.length },
+                  { k: 'Kota', v: cityCount },
                   { k: 'Kamar tersedia', v: freeRooms },
                   { k: 'Harga mulai', v: rupiah(minPrice) },
                 ].map((s) => (
@@ -102,7 +129,11 @@ export default function KosList() {
 
         {/* ---------- Semua kos ---------- */}
         <section ref={listRef} id="semua-kos" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6">
-          <SectionTitle icon={BedDouble} eyebrow="Jelajahi" title="Semua kos terverifikasi" />
+          <SectionTitle
+            icon={BedDouble}
+            eyebrow={locLabel ? `${list.length} kos ditemukan` : 'Jelajahi'}
+            title={place ? (place.type === 'area' ? `Kos di area ${place.name}, ${place.city}` : `Kos dekat ${place.name}`) : city ? `Kos di ${city}` : 'Semua kos terverifikasi'}
+          />
 
           {!me && (
             <p className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-card p-3 text-sm text-muted">
@@ -116,9 +147,17 @@ export default function KosList() {
           )}
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative sm:w-80">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-              <input aria-label="Cari kos" placeholder="Cari nama kos atau alamat" value={q} onChange={(e) => setQ(e.target.value)} className="h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm text-ink placeholder:text-placeholder focus:border-fjord focus:outline-none focus:ring-2 focus:ring-fjord/30" />
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setPickerOpen(true)} className="inline-flex h-11 max-w-[18rem] items-center gap-2 rounded-xl border border-line bg-card px-4 text-sm transition-colors hover:border-fjord/50">
+                <MapPin className="h-4 w-4 shrink-0 text-fjord" aria-hidden />
+                <span className={cn('truncate', locLabel ? 'font-semibold text-ink' : 'text-muted')}>{locLabel ?? 'Pilih kampus / area / stasiun'}</span>
+                <span className="ml-1 shrink-0 text-xs font-semibold text-fjord">{locLabel ? 'Ubah' : 'Pilih'}</span>
+              </button>
+              {locLabel && (
+                <button type="button" onClick={clearLoc} aria-label="Hapus filter lokasi" className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-card text-muted hover:text-ink">
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Filter fasilitas">
               {FILTERS.map((f) => (
@@ -136,12 +175,20 @@ export default function KosList() {
           </div>
 
           {list.length === 0 ? (
-            <p className="py-16 text-center text-muted">Kos tidak ditemukan. Coba kata kunci atau filter lain.</p>
+            <div className="mt-8 flex flex-col items-center rounded-2xl border border-dashed border-line bg-card/60 px-6 py-12 text-center">
+              <MapPin className="h-8 w-8 animate-float text-fjord" aria-hidden />
+              <p className="mt-3 font-semibold text-ink">{locLabel ? `Belum ada kos terverifikasi di sekitar ${locLabel}` : 'Kos tidak ditemukan'}</p>
+              <p className="mt-1 text-sm text-muted">Coba lokasi lain atau hapus filter fasilitas.</p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                <button onClick={() => setPickerOpen(true)} className="h-10 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-ink hover:bg-bg">Pilih lokasi lain</button>
+                <button onClick={() => { clearLoc(); setFacility(undefined) }} className="h-10 rounded-xl bg-fjord px-4 text-sm font-semibold text-onaccent hover:bg-fjord-dark">Lihat semua kos</button>
+              </div>
+            </div>
           ) : (
-            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div key={`${place?.id ?? city ?? 'semua'}-${facility ?? ''}`} className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((p, i) => (
                 <Reveal key={p.id} delay={(i % 3) * 90}>
-                  <KosCard p={p} />
+                  <KosCard p={p} placeId={place?.id} />
                 </Reveal>
               ))}
             </div>
@@ -170,6 +217,7 @@ export default function KosList() {
         </section>
       </main>
       <SiteFooter />
+      <LocationPicker open={pickerOpen} onClose={closePicker} onSelect={select} properties={verified} />
     </div>
   )
 }
@@ -471,8 +519,9 @@ function PriceTag({ normal, promo }: { normal: number; promo?: number }) {
   )
 }
 
-function KosCard({ p }: { p: Property }) {
+function KosCard({ p, placeId }: { p: Property; placeId?: string }) {
   const { state } = useStore()
+  const near = nearInfo(p, placeId)
   const minPrice = Math.min(...p.rooms.map((r) => r.price))
   const free = p.rooms.filter((r) => !isRoomTaken(state, p.id, r.name)).length
   const facilities = [...new Set(p.rooms.flatMap((r) => r.facilities))]
@@ -498,6 +547,11 @@ function KosCard({ p }: { p: Property }) {
           <p className="mt-1 flex items-start gap-1 text-sm text-muted">
             <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> {p.address}, {p.city}
           </p>
+          {near && (
+            <p className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-fjord-light/60 px-2.5 py-1 text-xs font-semibold text-fjord">
+              <Navigation className="h-3 w-3" aria-hidden /> {formatKm(near.km)} dari {near.place.short}
+            </p>
+          )}
           <p className="mt-3 flex flex-wrap gap-1.5">
             {facilities.slice(0, 5).map((f) => (
               <span key={f} className="rounded-md bg-bg px-2 py-0.5 text-xs text-muted">{f}</span>
