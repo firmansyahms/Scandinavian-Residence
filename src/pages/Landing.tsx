@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Building2, CheckCircle2, Facebook, GraduationCap, Headset, Instagram, Lock, Mail, Menu,
-  Ghost, Scissors, Send, X, Clock, BarChart3, UserCheck, Scale, LayoutDashboard,
+  Building2, CheckCircle2, GraduationCap, Headset, Lock, Mail, Menu,
+  Ghost, Scissors, Send, X, Clock, UserPlus, UserCheck, Scale, LayoutDashboard,
 } from 'lucide-react'
 import { useStore } from '@/store/store'
 import { cn } from '@/lib/utils'
@@ -12,7 +12,7 @@ import { setReturnTo } from '@/lib/returnTo'
 import { ThemeToggle } from '@/lib/theme'
 import { FundFlowDiagram } from '@/components/escrow'
 import { FEES, initialPaymentBreakdown } from '@/config/fees'
-import { CONTACT_EMAIL, PARTNER_PJP, SOCIAL } from '@/config/app'
+import { CONTACT_EMAIL, PARTNER_PJP } from '@/config/app'
 import { PHOTOS } from '@/lib/images'
 import { rupiah } from '@/lib/format'
 
@@ -80,11 +80,8 @@ export function SiteHeader() {
               <ButtonLink to="/masuk" variant="ghost" size="sm">
                 Masuk
               </ButtonLink>
-              <ButtonLink to="/daftar" variant="outline" size="sm">
+              <ButtonLink to="/daftar" size="sm">
                 Daftar
-              </ButtonLink>
-              <ButtonLink to="/masuk" size="sm">
-                Coba Demo
               </ButtonLink>
             </>
           )}
@@ -104,15 +101,10 @@ export function SiteHeader() {
               Buka Dasbor
             </ButtonLink>
           ) : (
-            <>
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <ButtonLink to="/masuk" variant="outline">Masuk</ButtonLink>
-                <ButtonLink to="/daftar" variant="outline">Daftar</ButtonLink>
-              </div>
-              <ButtonLink to="/masuk" className="mt-2 w-full">
-                Coba Demo
-              </ButtonLink>
-            </>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <ButtonLink to="/masuk" variant="outline">Masuk</ButtonLink>
+              <ButtonLink to="/daftar">Daftar</ButtonLink>
+            </div>
           )}
         </nav>
       )}
@@ -141,8 +133,8 @@ export default function Landing() {
             </p>
             <p className="mt-3 text-sm font-semibold text-success">Booking aman, deposit kembali utuh.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink to="/masuk" size="lg">
-                Coba Demo
+              <ButtonLink to="/daftar" size="lg">
+                Daftar Sekarang
               </ButtonLink>
               <Link to="/bantuan/cara-kerja" className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-card px-6 font-semibold text-ink transition-all duration-200 hover:-translate-y-px hover:bg-bg active:scale-[0.97]">
                 Lihat Cara Kerja
@@ -282,15 +274,15 @@ export default function Landing() {
           <Card className="relative flex flex-col items-start justify-between gap-6 overflow-hidden p-8 sm:flex-row sm:items-center sm:p-10">
             <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 animate-float rounded-full bg-sage-light opacity-70 blur-2xl" aria-hidden />
             <div>
-              <h2 className="text-2xl font-bold">Coba alurnya dari awal sampai deposit kembali</h2>
-              <p className="mt-1 text-muted">Masuk sebagai Rina (mahasiswa), Ibu Sari (pemilik), atau Tim Mediasi.</p>
+              <h2 className="text-2xl font-bold">Siap sewa kos tanpa was-was?</h2>
+              <p className="mt-1 text-muted">Daftar gratis sebagai mahasiswa atau pemilik kos. Dana sewa dan deposit aman di escrow sampai semuanya sesuai.</p>
             </div>
             <div className="relative flex flex-col gap-2 sm:flex-row">
-              <ButtonLink to="/daftar" size="lg" variant="outline">
-                Daftar akun
+              <ButtonLink to="/masuk" size="lg" variant="outline">
+                Sudah punya akun? Masuk
               </ButtonLink>
-              <ButtonLink to="/masuk" size="lg">
-                <BarChart3 className="h-5 w-5" /> Coba Demo
+              <ButtonLink to="/daftar" size="lg">
+                <UserPlus className="h-5 w-5" /> Daftar sekarang
               </ButtonLink>
             </div>
           </Card>
@@ -370,19 +362,6 @@ export function SiteFooter() {
           <button type="button" onClick={openComplaintChat} className={cn(footLink, 'inline-flex items-center gap-2')}>
             <Headset className="h-4 w-4 shrink-0" aria-hidden /> Pusat Pengaduan
           </button>
-          <div className="mt-2 flex items-center gap-4">
-            <a href={SOCIAL.facebook} target="_blank" rel="noreferrer" aria-label="Facebook" className="text-ink hover:text-fjord">
-              <Facebook className="h-5 w-5" />
-            </a>
-            <a href={SOCIAL.x} target="_blank" rel="noreferrer" aria-label="X" className="text-ink hover:text-fjord">
-              <svg viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px]" aria-hidden>
-                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-              </svg>
-            </a>
-            <a href={SOCIAL.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" className="text-ink hover:text-fjord">
-              <Instagram className="h-5 w-5" />
-            </a>
-          </div>
         </FooterCol>
       </div>
       <div className="border-t border-line">

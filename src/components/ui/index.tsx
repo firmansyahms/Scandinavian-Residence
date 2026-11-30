@@ -306,7 +306,8 @@ export function Dialog({ open, onClose, title, description, children, footer, si
 
 // ---------- Accordion ----------
 export function Accordion({ items }: { items: { q: string; a: ReactNode }[] }) {
-  const [open, setOpen] = useState<number | null>(0)
+  // Semua tertutup sampai pengguna mengklik salah satu pertanyaan.
+  const [open, setOpen] = useState<number | null>(null)
   return (
     <div className="divide-y divide-line rounded-xl border border-line bg-card">
       {items.map((it, i) => {
