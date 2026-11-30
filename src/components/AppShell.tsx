@@ -1,0 +1,299 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Bell, BookOpenCheck, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, RotateCcw, UserRound, Wallet, X } from 'lucide-react'
+import { Logo } from './common'
+import { ThemeToggle } from '@/lib/theme'
+import { Button, Dialog } from './ui'
+import { useToast } from './common'
+import { useStore } from '@/store/store'
+import { logout, markAllRead, switchRole } from '@/store/actions'
+import { ROLE_LABEL, type Role } from '@/store/types'
+import { tanggalWaktu } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { ScenarioSteps } from '@/pages/app/Scenario'
+
+interface NavItem {
+  to: string
+  label: string
+  short: string
+  icon: typeof Home
+  end?: boolean
+}
+
+function navFor(role: Role): NavItem[] {
+  const base: NavItem[] = [
+    { to: '/app', label: 'Dashboard', short: 'Beranda', icon: LayoutDashboard, end: true },
+    { to: '/app/sewa', label: 'Sewa Saya', short: 'Sewa', icon: Home },
+    { to: '/app/pembayaran', label: 'Pembayaran', short: 'Bayar', icon: Wallet },
+    { to: '/app/riwayat', label: 'Riwayat', short: 'Riwayat', icon: History },
+    { to: '/app/pengaduan', label: 'Pengaduan', short: 'Aduan', icon: MessageSquareWarning },
+    { to: '/app/profil', label: 'Profil & Privasi', short: 'Profil', icon: UserRound },
+  ]
+  if (role === 'mediasi') base.splice(1, 0, { to: '/app/sengketa', label: 'Kasus Sengketa', short: 'Sengketa', icon: Gavel })
+  return base
+}
+
+export function RoleSwitcher({ className }: { className?: string }) {
+  const { me, act } = useStore()
+  const nav = useNavigate()
+  const toast = useToast()
+  if (!me) return null
+  const roles: Role[] = ['mahasiswa', 'pemilik', 'mediasi']
+  return (
+    <div className={cn('flex items-center gap-2', className)}>
+      <span className="hidden text-xs font-medium text-muted xl:inline">Peran demo:</span>
+      <div role="radiogroup" aria-label="Pengalih peran demo" className="flex rounded-xl border border-line bg-card p-0.5">
+        {roles.map((r) => (
+          <button
+            key={r}
+            role="radio"
+            aria-checked={me.role === r}
+            onClick={() => {
+              if (me.role === r) return
+              act((s) => switchRole(s, r))
+              nav('/app')
+              toast(`Sekarang kamu melihat sebagai ${ROLE_LABEL[r]}.`)
+            }}
+            className={cn('rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all duration-300 active:scale-95 sm:px-3', me.role === r ? 'bg-fjord text-onaccent' : 'text-muted hover:bg-bg hover:text-ink')}
+          >
+            {ROLE_LABEL[r]}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Notifications() {
+  const { me, state, act } = useStore()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const items = state.notifications.filter((n) => n.userId === me?.id).slice(0, 12)
+  const unread = items.filter((n) => !n.read).length
+  useEffect(() => {
+    if (!open) return
+    const h = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', h)
+    document.addEventListener('keydown', k)
+    return () => {
+      document.removeEventListener('mousedown', h)
+      document.removeEventListener('keydown', k)
+    }
+  }, [open])
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Notifikasi, ${unread} belum dibaca`} className="relative rounded-xl p-2.5 text-ink hover:bg-subtle">
+        <Bell className="h-5 w-5" />
+        {unread > 0 && <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-onaccent">{unread}</span>}
+      </button>
+      {open && (
+        <div className="absolute right-0 top-12 z-50 w-[min(92vw,360px)] origin-top-right animate-scale-in rounded-xl border border-line bg-card shadow-xl">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <p className="font-semibold">Notifikasi</p>
+            {unread > 0 && (
+              <button className="text-xs font-semibold text-fjord hover:underline" onClick={() => act((s) => markAllRead(s, me!.id))}>
+                Tandai semua dibaca
+              </button>
+            )}
+          </div>
+          <ul className="max-h-96 overflow-y-auto">
+            {items.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted">Belum ada notifikasi. Santai dulu ☕</li>}
+            {items.map((n) => (
+              <li key={n.id} className="border-b border-line last:border-0">
+                <Link
+                  to={n.link ?? '/app'}
+                  onClick={() => {
+                    setOpen(false)
+                    act((s) => {
+                      const x = s.notifications.find((y) => y.id === n.id)
+                      if (x) x.read = true
+                    })
+                  }}
+                  className={cn('flex gap-3 px-4 py-3 text-sm hover:bg-bg', !n.read && 'bg-fjord-light/40')}
+                >
+                  <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-fjord')} aria-hidden />
+                  <span>
+                    <span className="block text-ink">{n.text}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{tanggalWaktu(n.at)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function AppShell() {
+  const { me, act, reset } = useStore()
+  const nav = useNavigate()
+  const toast = useToast()
+  const loc = useLocation()
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [scenarioOpen, setScenarioOpen] = useState(false)
+  const [resetOpen, setResetOpen] = useState(false)
+  useEffect(() => setMoreOpen(false), [loc.pathname])
+  if (!me) return null
+  const items = navFor(me.role)
+  const bottom = items.filter((i) => ['/app', '/app/sewa', '/app/pembayaran', '/app/riwayat', '/app/sengketa'].includes(i.to)).slice(0, 4)
+  const doReset = () => {
+    reset()
+    setResetOpen(false)
+    toast('Data demo dikembalikan ke kondisi awal.')
+    nav('/app')
+  }
+  const doLogout = () => {
+    act(logout)
+    nav('/')
+  }
+
+  return (
+    <div className="min-h-[calc(100vh-28px)] lg:flex">
+      {/* Sidebar */}
+      <aside className="no-print sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-card lg:flex">
+        <div className="px-5 py-5">
+          <Link to="/" aria-label="Ke landing page">
+            <Logo compact />
+          </Link>
+        </div>
+        <nav aria-label="Menu utama" className="flex-1 space-y-1 px-3">
+          {items.map((i) => (
+            <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => cn('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors', isActive ? 'bg-fjord-light text-fjord' : 'text-muted hover:bg-bg hover:text-ink')}>
+              <i.icon className="h-5 w-5" aria-hidden />
+              {i.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="space-y-1 border-t border-line p-3">
+          <button onClick={() => setScenarioOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-bg hover:text-ink">
+            <BookOpenCheck className="h-5 w-5" /> Skenario Demo
+          </button>
+          <button onClick={() => setResetOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-bg hover:text-ink">
+            <RotateCcw className="h-5 w-5" /> Reset data demo
+          </button>
+          <button onClick={doLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-bg hover:text-ink">
+            <LogOut className="h-5 w-5" /> Keluar
+          </button>
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        {/* Top bar */}
+        <header className="no-print sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+            <Link to="/" className="lg:hidden" aria-label="Ke landing page">
+              <Logo compact className="[&>span:last-child]:hidden min-[400px]:[&>span:last-child]:inline" />
+            </Link>
+            <RoleSwitcher className="hidden md:flex" />
+            <div className="flex items-center gap-1">
+              <Button size="sm" variant="ghost" className="hidden sm:inline-flex lg:hidden" onClick={() => setScenarioOpen(true)}>
+                <BookOpenCheck className="h-4 w-4" /> Skenario
+              </Button>
+              <ThemeToggle />
+              <Notifications />
+              <div className="ml-1 hidden items-center gap-2 sm:flex">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-wood-light text-sm font-bold text-wood-ink" aria-hidden>
+                  {me.name.replace(/^(Ibu|Pak|Bu)\s/, '').charAt(0)}
+                </div>
+                <div className="hidden leading-tight xl:block">
+                  <p className="text-sm font-semibold">{me.name}</p>
+                  <p className="text-xs text-muted">{ROLE_LABEL[me.role]}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="border-t border-line px-4 py-2 md:hidden">
+            <RoleSwitcher className="justify-center" />
+          </div>
+        </header>
+
+        <main id="konten" className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-16">
+          <div key={loc.pathname} className="animate-fade-up">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+
+      {/* Bottom nav (HP) */}
+      <nav aria-label="Menu utama" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 backdrop-blur lg:hidden">
+        <ul className="grid grid-cols-5">
+          {bottom.map((i) => (
+            <li key={i.to}>
+              <NavLink to={i.to} end={i.end} className={({ isActive }) => cn('flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold', isActive ? 'text-fjord' : 'text-muted')}>
+                <i.icon className="h-5 w-5" aria-hidden />
+                {i.short}
+              </NavLink>
+            </li>
+          ))}
+          <li>
+            <button onClick={() => setMoreOpen(true)} aria-expanded={moreOpen} className="flex w-full flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold text-muted">
+              <Menu className="h-5 w-5" aria-hidden />
+              Lainnya
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      {moreOpen && (
+        <div className="fixed inset-0 z-50 animate-fade-in bg-black/50 lg:hidden" onClick={() => setMoreOpen(false)}>
+          <div className="absolute inset-x-0 bottom-0 animate-slide-up rounded-t-2xl border-t border-line bg-card p-4 pb-8" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Menu lainnya">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="font-semibold">Menu lainnya</p>
+              <button onClick={() => setMoreOpen(false)} aria-label="Tutup menu" className="rounded-lg p-1.5 hover:bg-bg">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-1">
+              {items
+                .filter((i) => !bottom.includes(i))
+                .map((i) => (
+                  <NavLink key={i.to} to={i.to} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-bg">
+                    <i.icon className="h-5 w-5 text-fjord" /> {i.label}
+                  </NavLink>
+                ))}
+              <button onClick={() => { setMoreOpen(false); setScenarioOpen(true) }} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium hover:bg-bg">
+                <BookOpenCheck className="h-5 w-5 text-fjord" /> Skenario Demo
+              </button>
+              <button onClick={() => { setMoreOpen(false); setResetOpen(true) }} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium hover:bg-bg">
+                <RotateCcw className="h-5 w-5 text-fjord" /> Reset data demo
+              </button>
+              <button onClick={doLogout} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium hover:bg-bg">
+                <LogOut className="h-5 w-5 text-fjord" /> Keluar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Dialog open={scenarioOpen} onClose={() => setScenarioOpen(false)} title="Skenario Demo" description="Ikuti langkah ini untuk mendemokan alur dari awal sampai deposit kembali." size="lg">
+        <ScenarioSteps onNavigate={() => setScenarioOpen(false)} />
+      </Dialog>
+
+      <Dialog
+        open={resetOpen}
+        onClose={() => setResetOpen(false)}
+        title="Reset data demo?"
+        description="Semua sewa, transaksi, pengaduan, dan akun baru akan kembali ke kondisi awal."
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setResetOpen(false)}>
+              Batal
+            </Button>
+            <Button variant="danger" onClick={doReset}>
+              <RotateCcw className="h-4 w-4" /> Reset sekarang
+            </Button>
+          </>
+        }
+      >
+        <p className="flex items-start gap-2 text-sm text-muted">
+          <KeyRound className="mt-0.5 h-4 w-4 shrink-0" /> PIN semua akun demo kembali ke 123456.
+        </p>
+      </Dialog>
+    </div>
+  )
+}

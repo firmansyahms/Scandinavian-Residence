@@ -1,0 +1,240 @@
+export type Role = 'mahasiswa' | 'pemilik' | 'mediasi'
+
+export const ROLE_LABEL: Record<Role, string> = {
+  mahasiswa: 'Mahasiswa',
+  pemilik: 'Pemilik Kos',
+  mediasi: 'Tim Mediasi',
+}
+
+export interface Consent {
+  id: string
+  label: string
+  required: boolean
+  granted: boolean
+  at: string
+  withdrawnAt?: string
+}
+
+export interface KycDocs {
+  ktp?: string
+  selfie?: string
+  ktm?: string
+  ownership?: string
+  verifiedAt?: string
+}
+
+export interface LoginEntry {
+  at: string
+  device: string
+  method: string
+}
+
+export interface User {
+  id: string
+  role: Role
+  name: string
+  email: string
+  phone: string
+  nik: string
+  campus?: string
+  pin?: string
+  otpVerified: boolean
+  consentDone: boolean
+  kycDone: boolean
+  pinDone: boolean
+  consents: Consent[]
+  kyc: KycDocs
+  loginHistory: LoginEntry[]
+  payoutAccount?: string
+  dataRequests: { type: 'unduh' | 'hapus'; at: string; status: string }[]
+  isDemo?: boolean
+}
+
+export interface Room {
+  id: string
+  name: string
+  price: number
+  deposit: number
+  facilities: string[]
+}
+
+export interface Property {
+  id: string
+  name: string
+  address: string
+  city: string
+  ownerId: string
+  verified: boolean
+  photo: string
+  rooms: Room[]
+}
+
+export type CondStatus = 'baik' | 'catatan'
+
+export interface ChecklistItem {
+  item: string
+  status: CondStatus
+  note: string
+  photo?: string
+}
+
+export interface ConditionReport {
+  items: ChecklistItem[]
+  note: string
+  submittedAt: string
+  confirmedAt?: string
+}
+
+export type RentalStatus =
+  | 'menunggu_persetujuan'
+  | 'perlu_perubahan'
+  | 'menunggu_pembayaran'
+  | 'dana_ditahan'
+  | 'checkin_menunggu_pemilik'
+  | 'sewa_aktif'
+  | 'checkout_diajukan'
+  | 'klaim_diajukan'
+  | 'keberatan'
+  | 'selesai'
+  | 'dibatalkan_dana_kembali'
+
+export type FundState = 'belum' | 'ditahan' | 'diteruskan' | 'dikembalikan'
+
+export interface Bill {
+  id: string
+  month: string // ISO date (awal periode)
+  dueDate: string
+  amount: number
+  paidAt?: string
+  txId?: string
+  initial?: boolean
+}
+
+export interface LogEntry {
+  at: string
+  actor: string
+  role: Role | 'sistem'
+  action: string
+}
+
+export interface Claim {
+  items: string[]
+  amount: number
+  photos: string[]
+  reason: string
+  at: string
+}
+
+export interface Mediation {
+  openedAt: string
+  deadline: string
+  decidedAmount?: number
+  reason?: string
+  decidedAt?: string
+  mediator?: string
+}
+
+export interface Rental {
+  id: string
+  code: string
+  studentId: string
+  ownerId: string
+  propertyId?: string
+  propertyName: string
+  address: string
+  roomName: string
+  invitedOwner?: { name: string; phone: string }
+  photo: string
+  startDate: string
+  months: number
+  rent: number
+  deposit: number
+  rules: string[]
+  status: RentalStatus
+  firstRent: FundState
+  depositState: FundState
+  changeRequest?: string
+  checkin?: ConditionReport
+  checkout?: ConditionReport & { date: string }
+  claim?: Claim
+  studentResponse?: { decision: 'setuju' | 'keberatan'; reason?: string; at: string }
+  mediation?: Mediation
+  refund?: { deposit: number; deduction: number; refunded: number; at: string; txId: string }
+  cancelReason?: string
+  bills: Bill[]
+  log: LogEntry[]
+  createdAt: string
+}
+
+export type TxType = 'pembayaran_awal' | 'sewa_bulanan' | 'penerusan_sewa' | 'pengembalian_deposit' | 'potongan_deposit' | 'pengembalian_dana'
+
+export const TX_LABEL: Record<TxType, string> = {
+  pembayaran_awal: 'Pembayaran awal ke escrow',
+  sewa_bulanan: 'Sewa bulanan',
+  penerusan_sewa: 'Penerusan sewa ke pemilik',
+  pengembalian_deposit: 'Pengembalian deposit',
+  potongan_deposit: 'Potongan deposit ke pemilik',
+  pengembalian_dana: 'Pengembalian dana (pembatalan)',
+}
+
+export type FundPosition = 'escrow' | 'diteruskan' | 'dikembalikan'
+
+export const POSITION_LABEL: Record<FundPosition, string> = {
+  escrow: 'Di rekening escrow mitra',
+  diteruskan: 'Diteruskan ke pemilik',
+  dikembalikan: 'Dikembalikan ke mahasiswa',
+}
+
+export interface Transaction {
+  id: string
+  receiptNo: string
+  rentalId: string
+  type: TxType
+  amount: number
+  breakdown: { label: string; amount: number }[]
+  position: FundPosition
+  method?: string
+  date: string
+  fromName: string
+  toName: string
+  studentId: string
+  ownerId: string
+  note?: string
+}
+
+export type ComplaintStatus = 'diterima' | 'diproses' | 'selesai'
+
+export interface Complaint {
+  id: string
+  ticket: string
+  userId: string
+  category: string
+  description: string
+  attachment?: string
+  rentalId?: string
+  status: ComplaintStatus
+  createdAt: string
+  targetAt: string
+  messages: { from: 'pengguna' | 'petugas'; name: string; text: string; at: string }[]
+}
+
+export interface Notification {
+  id: string
+  userId: string
+  text: string
+  at: string
+  read: boolean
+  link?: string
+}
+
+export interface DemoState {
+  version: number
+  users: User[]
+  properties: Property[]
+  rentals: Rental[]
+  transactions: Transaction[]
+  complaints: Complaint[]
+  notifications: Notification[]
+  session: { userId: string | null; activeByRole: Record<Role, string | null>; pendingOtp?: boolean }
+  counters: { tx: number; ticket: number; rental: number }
+}

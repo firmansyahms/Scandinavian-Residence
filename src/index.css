@@ -1,0 +1,139 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Warna dalam format kanal RGB agar bisa dipakai dengan opacity Tailwind (mis. bg-fjord/40). */
+@layer base {
+  :root {
+    color-scheme: light;
+    --bg: 247 244 238;
+    --card: 255 255 255;
+    --line: 230 224 214;
+    --ink: 35 41 46;
+    --muted: 95 107 115;
+    --body: 58 68 75;
+    --subtle: 239 234 225;
+    --sand: 241 236 227;
+    --faint: 169 177 182;
+    --placeholder: 115 125 131;
+    --onaccent: 255 255 255;
+    --fjord: 44 74 94;
+    --fjord-dark: 34 59 75;
+    --fjord-light: 232 238 242;
+    --sage: 126 156 138;
+    --sage-light: 235 241 237;
+    --wood: 201 169 124;
+    --wood-light: 245 238 227;
+    --wood-ink: 110 84 48;
+    --success: 63 107 82;
+    --success-bg: 229 240 233;
+    --success-dark: 53 91 69;
+    --warning: 138 100 24;
+    --warning-bg: 248 239 217;
+    --danger: 162 69 61;
+    --danger-bg: 247 228 226;
+    --danger-dark: 138 58 51;
+    --shadow: 35 41 46;
+  }
+
+  /* Tema gelap: "malam Nordik" — arang hangat, biru fjord yang lebih terang */
+  .dark {
+    color-scheme: dark;
+    --bg: 20 24 27;
+    --card: 28 33 37;
+    --line: 48 55 61;
+    --ink: 236 232 225;
+    --muted: 163 173 179;
+    --body: 201 207 211;
+    --subtle: 38 44 49;
+    --sand: 24 29 33;
+    --faint: 90 100 107;
+    --placeholder: 125 135 141;
+    --onaccent: 18 23 26;
+    --fjord: 141 180 207;
+    --fjord-dark: 168 199 220;
+    --fjord-light: 31 46 56;
+    --sage: 143 176 156;
+    --sage-light: 30 42 35;
+    --wood: 201 169 124;
+    --wood-light: 43 36 26;
+    --wood-ink: 217 188 143;
+    --success: 124 194 154;
+    --success-bg: 23 39 30;
+    --success-dark: 150 210 175;
+    --warning: 224 178 90;
+    --warning-bg: 44 35 18;
+    --danger: 229 140 130;
+    --danger-bg: 50 27 25;
+    --danger-dark: 238 162 153;
+    --shadow: 0 0 0;
+  }
+
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    font-feature-settings: 'cv11';
+  }
+  /* Transisi halus saat ganti tema (hanya ketika kelas .theme-anim aktif) */
+  .theme-anim, .theme-anim *, .theme-anim *::before, .theme-anim *::after {
+    transition: background-color .35s ease, border-color .35s ease, color .35s ease, fill .35s ease !important;
+  }
+  h1, h2, h3, h4 { @apply tracking-tight; }
+  :focus { outline: none; }
+  :focus-visible {
+    outline: 3px solid rgb(var(--fjord));
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 0; }
+  ::selection { background: rgb(var(--fjord) / 0.2); }
+  .dark img:not([data-keep-bright]) { filter: brightness(.92); }
+}
+
+@layer utilities {
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+
+  /* Elemen yang muncul saat di-scroll (lihat komponen <Reveal>) */
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--reveal-delay, 0ms); }
+  .reveal.is-visible { opacity: 1; transform: none; }
+
+  /* Kartu yang sedikit terangkat saat disentuh kursor */
+  .hover-lift { transition: transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s ease, border-color .25s ease; }
+  .hover-lift:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgb(var(--shadow) / 0.06), 0 12px 32px rgb(var(--shadow) / 0.10); }
+
+  /* Skeleton berkilau */
+  .shimmer {
+    background: linear-gradient(90deg, rgb(var(--subtle)) 25%, rgb(var(--line)) 50%, rgb(var(--subtle)) 75%);
+    background-size: 200% 100%;
+  }
+
+  /* Stagger otomatis untuk anak langsung */
+  .stagger > * { animation: fade-up .5s cubic-bezier(.2,.7,.2,1) both; }
+  .stagger > *:nth-child(2) { animation-delay: 60ms; }
+  .stagger > *:nth-child(3) { animation-delay: 120ms; }
+  .stagger > *:nth-child(4) { animation-delay: 180ms; }
+  .stagger > *:nth-child(5) { animation-delay: 240ms; }
+  .stagger > *:nth-child(6) { animation-delay: 300ms; }
+  .stagger > *:nth-child(n+7) { animation-delay: 340ms; }
+}
+
+/* Hormati pengaturan "kurangi gerakan" di perangkat */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+}
+
+html { scroll-behavior: smooth; }
+
+@media print {
+  .no-print { display: none !important; }
+  :root, .dark { --bg: 255 255 255; --card: 255 255 255; --ink: 35 41 46; --muted: 95 107 115; --line: 210 210 210; }
+  body { background: #fff; }
+  .print-card { box-shadow: none !important; }
+  @page { margin: 14mm; }
+}

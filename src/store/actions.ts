@@ -1,0 +1,405 @@
+import { FEES, initialPaymentBreakdown, ownerNet } from '@/config/fees'
+import { PARTNER_BANK, SLA } from '@/config/app'
+import { rupiah } from '@/lib/format'
+import { addDays, addMonths, uid } from '@/lib/utils'
+import { PHOTOS } from '@/lib/images'
+import { consentTemplate } from './seed'
+import type { Bill, Claim, ConditionReport, Consent, DemoState, LogEntry, Rental, Role, Transaction, User } from './types'
+
+const now = () => new Date().toISOString()
+const ESCROW = 'Rekening escrow PJP Mitra (Simulasi)'
+
+export function getUser(s: DemoState, id: string | null | undefined) {
+  return s.users.find((u) => u.id === id)
+}
+export function getRental(s: DemoState, id: string) {
+  const r = s.rentals.find((x) => x.id === id)
+  if (!r) throw new Error('Sewa tidak ditemukan')
+  return r
+}
+
+function log(r: Rental, s: DemoState, actorId: string | 'sistem', action: string) {
+  const u = actorId === 'sistem' ? undefined : getUser(s, actorId)
+  const entry: LogEntry = { at: now(), actor: u?.name ?? 'Sistem', role: u?.role ?? 'sistem', action }
+  r.log.push(entry)
+}
+
+export function notify(s: DemoState, userId: string, text: string, link?: string) {
+  s.notifications.unshift({ id: uid('n'), userId, text, at: now(), read: false, link })
+}
+
+function newTx(s: DemoState, t: Omit<Transaction, 'id' | 'receiptNo' | 'date'> & { date?: string }) {
+  s.counters.tx++
+  const id = `tx-${s.counters.tx}`
+  const date = t.date ?? now()
+  s.transactions.push({ ...t, id, date, receiptNo: `SR-KW-${new Date(date).getFullYear()}-${String(s.counters.tx).padStart(6, '0')}` })
+  return id
+}
+
+function ownerDest(s: DemoState, r: Rental) {
+  const o = getUser(s, r.ownerId)
+  return `${o?.name ?? 'Pemilik'} · ${o?.payoutAccount ?? `${PARTNER_BANK} ****1234`}`
+}
+function studentDest(s: DemoState, r: Rental) {
+  return `${getUser(s, r.studentId)?.name ?? 'Mahasiswa'} · ${PARTNER_BANK} ****7788`
+}
+
+// ---------------- Akun & sesi ----------------
+
+export function registerUser(s: DemoState, data: { role: Role; name: string; email: string; phone: string }) {
+  const id = uid('u')
+  const user: User = {
+    id, role: data.role, name: data.name.trim(), email: data.email.trim(), phone: data.phone.trim(), nik: '',
+    otpVerified: false, consentDone: false, kycDone: false, pinDone: false, consents: [], kyc: {}, loginHistory: [], dataRequests: [],
+    payoutAccount: data.role === 'pemilik' ? `${PARTNER_BANK} ****1234` : undefined,
+    campus: data.role === 'mahasiswa' ? 'Universitas Nusantara Raya (fiktif)' : undefined,
+  }
+  s.users.push(user)
+  s.session.userId = id
+  s.session.activeByRole[data.role] = id
+  return id
+}
+
+export function loginAs(s: DemoState, userId: string) {
+  const u = getUser(s, userId)
+  if (!u) return
+  s.session.userId = u.id
+  s.session.activeByRole[u.role] = u.id
+  s.session.pendingOtp = false
+  u.loginHistory.unshift({ at: now(), device: browserLabel(), method: 'Demo cepat' })
+}
+
+/** Cari akun dari email atau nomor HP. */
+export function findAccount(s: DemoState, identifier: string) {
+  const id = identifier.trim().toLowerCase()
+  const digits = id.replace(/\D/g, '').replace(/^62/, '0')
+  return s.users.find((u) => u.email.toLowerCase() === id || (digits.length >= 10 && u.phone.replace(/\D/g, '').replace(/^62/, '0') === digits))
+}
+
+/** Mulai login akun yang sudah ada: wajib verifikasi OTP dulu. */
+export function startLogin(s: DemoState, userId: string) {
+  const u = getUser(s, userId)
+  if (!u) return
+  s.session.userId = u.id
+  s.session.activeByRole[u.role] = u.id
+  s.session.pendingOtp = u.otpVerified
+}
+
+export function switchRole(s: DemoState, role: Role) {
+  const fallback = { mahasiswa: 'u-rina', pemilik: 'u-sari', mediasi: 'u-mediasi' }[role]
+  const id = s.session.activeByRole[role] ?? fallback
+  s.session.userId = getUser(s, id) ? id : fallback
+}
+
+export function logout(s: DemoState) {
+  s.session.userId = null
+  s.session.pendingOtp = false
+}
+
+function browserLabel() {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+  const b = /Edg/.test(ua) ? 'Edge' : /Chrome/.test(ua) ? 'Chrome' : /Firefox/.test(ua) ? 'Firefox' : /Safari/.test(ua) ? 'Safari' : 'Browser'
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'macOS' : 'Perangkat'
+  return `${b} · ${os}`
+}
+
+export function verifyOtp(s: DemoState, userId: string) {
+  const u = getUser(s, userId)!
+  u.otpVerified = true
+  s.session.pendingOtp = false
+  u.loginHistory.unshift({ at: now(), device: browserLabel(), method: 'OTP' })
+}
+
+export function saveConsents(s: DemoState, userId: string, optional: Record<string, boolean>) {
+  const u = getUser(s, userId)!
+  const at = now()
+  u.consents = consentTemplate(u.role, at).map((c) => (c.required ? c : { ...c, granted: !!optional[c.id] }))
+  u.consentDone = true
+}
+
+export function saveKyc(s: DemoState, userId: string, docs: User['kyc'], nik: string) {
+  const u = getUser(s, userId)!
+  u.kyc = { ...docs, verifiedAt: now() }
+  u.nik = nik
+  u.kycDone = true
+}
+
+export function savePin(s: DemoState, userId: string, pin: string) {
+  const u = getUser(s, userId)!
+  u.pin = pin
+  u.pinDone = true
+}
+
+export function setConsent(s: DemoState, userId: string, consentId: string, granted: boolean) {
+  const u = getUser(s, userId)!
+  u.consents = u.consents.map((c: Consent) =>
+    c.id === consentId ? { ...c, granted, at: granted ? now() : c.at, withdrawnAt: granted ? undefined : now() } : c,
+  )
+}
+
+export function requestData(s: DemoState, userId: string, type: 'unduh' | 'hapus') {
+  const u = getUser(s, userId)!
+  u.dataRequests.unshift({ type, at: now(), status: type === 'unduh' ? 'Siap diunduh' : 'Diajukan · diproses maks. 3×24 jam (simulasi)' })
+}
+
+// ---------------- Perjanjian ----------------
+
+export interface RentalDraft {
+  ownerId: string
+  propertyId?: string
+  propertyName: string
+  address: string
+  roomName: string
+  invitedOwner?: { name: string; phone: string }
+  startDate: string
+  months: number
+  rent: number
+  deposit: number
+  rules: string[]
+}
+
+function buildBills(start: string, months: number, rent: number, rid: string): Bill[] {
+  return Array.from({ length: months }, (_, i) => ({
+    id: `b-${rid}-${i}`,
+    month: addMonths(start, i).toISOString(),
+    dueDate: addDays(addMonths(start, i), i === 0 ? -1 : 7).toISOString(),
+    amount: rent,
+    initial: i === 0,
+  }))
+}
+
+export function createRental(s: DemoState, studentId: string, d: RentalDraft) {
+  s.counters.rental++
+  const id = uid('r')
+  const prop = s.properties.find((p) => p.id === d.propertyId)
+  const r: Rental = {
+    id, code: `SR-${new Date().getFullYear()}-${String(s.counters.rental).padStart(4, '0')}`,
+    studentId, ownerId: d.ownerId, propertyId: d.propertyId, propertyName: d.propertyName, address: d.address, roomName: d.roomName,
+    invitedOwner: d.invitedOwner, photo: prop?.photo ?? PHOTOS.room5, startDate: d.startDate, months: d.months, rent: d.rent, deposit: d.deposit,
+    rules: d.rules, status: 'menunggu_persetujuan', firstRent: 'belum', depositState: 'belum', bills: buildBills(d.startDate, d.months, d.rent, id),
+    log: [], createdAt: now(),
+  }
+  s.rentals.unshift(r)
+  log(r, s, studentId, `Mengajukan perjanjian sewa ${d.roomName} di ${d.propertyName}.`)
+  if (d.invitedOwner) log(r, s, 'sistem', `Undangan dikirim ke ${d.invitedOwner.name} (${d.invitedOwner.phone}) via SMS/WhatsApp (simulasi).`)
+  notify(s, d.ownerId, `Permintaan sewa baru dari ${getUser(s, studentId)?.name} untuk ${d.roomName}.`, `/app/sewa/${id}`)
+  return id
+}
+
+export function updateRentalTerms(s: DemoState, rid: string, userId: string, d: Partial<RentalDraft>) {
+  const r = getRental(s, rid)
+  Object.assign(r, d)
+  r.bills = buildBills(r.startDate, r.months, r.rent, r.id)
+  r.status = 'menunggu_persetujuan'
+  r.changeRequest = undefined
+  log(r, s, userId, 'Memperbarui perjanjian dan mengirim ulang ke pemilik.')
+  notify(s, r.ownerId, `Perjanjian ${r.roomName} sudah diperbarui oleh mahasiswa.`, `/app/sewa/${rid}`)
+}
+
+export function approveRental(s: DemoState, rid: string, ownerId: string) {
+  const r = getRental(s, rid)
+  r.status = 'menunggu_pembayaran'
+  log(r, s, ownerId, 'Menyetujui perjanjian sewa.')
+  notify(s, r.studentId, `Perjanjian ${r.roomName} disetujui. Silakan bayar ke rekening escrow.`, `/app/sewa/${rid}/bayar`)
+}
+
+export function requestChange(s: DemoState, rid: string, ownerId: string, note: string) {
+  const r = getRental(s, rid)
+  r.status = 'perlu_perubahan'
+  r.changeRequest = note
+  log(r, s, ownerId, `Meminta perubahan perjanjian: "${note}"`)
+  notify(s, r.studentId, `Pemilik meminta perubahan perjanjian ${r.roomName}.`, `/app/sewa/${rid}`)
+}
+
+// ---------------- Pembayaran ----------------
+
+export function payInitial(s: DemoState, rid: string, method: string) {
+  const r = getRental(s, rid)
+  const b = initialPaymentBreakdown(r.rent, r.deposit)
+  const txId = newTx(s, {
+    rentalId: rid, type: 'pembayaran_awal', amount: b.total, breakdown: b.items, position: 'escrow', method,
+    fromName: getUser(s, r.studentId)?.name ?? 'Mahasiswa', toName: ESCROW, studentId: r.studentId, ownerId: r.ownerId,
+  })
+  r.bills[0].paidAt = now()
+  r.bills[0].txId = txId
+  r.status = 'dana_ditahan'
+  r.firstRent = 'ditahan'
+  r.depositState = 'ditahan'
+  log(r, s, r.studentId, `Membayar ${rupiah(b.total)} ke rekening escrow (${method}).`)
+  log(r, s, 'sistem', 'Dana ditahan di rekening escrow PJP Mitra (Simulasi). Belum diteruskan ke pemilik.')
+  notify(s, r.ownerId, `Pembayaran awal ${r.roomName} sudah masuk escrow. Dana diteruskan setelah check-in dikonfirmasi.`, `/app/sewa/${rid}`)
+  return txId
+}
+
+export function payBill(s: DemoState, rid: string, billId: string, method: string) {
+  const r = getRental(s, rid)
+  const bill = r.bills.find((b) => b.id === billId)!
+  const idx = r.bills.indexOf(bill)
+  const txId = newTx(s, {
+    rentalId: rid, type: 'sewa_bulanan', amount: bill.amount, breakdown: [{ label: 'Sewa bulanan', amount: bill.amount }], position: 'diteruskan', method,
+    fromName: getUser(s, r.studentId)?.name ?? 'Mahasiswa', toName: ownerDest(s, r), studentId: r.studentId, ownerId: r.ownerId,
+    note: `Pemilik menerima ${rupiah(ownerNet(bill.amount))} setelah biaya layanan ${rupiah(FEES.monthlyServiceFee)}.`,
+  })
+  bill.paidAt = now()
+  bill.txId = txId
+  log(r, s, r.studentId, `Membayar sewa bulan ke-${idx + 1} (${method}).`)
+  notify(s, r.ownerId, `Sewa bulan ke-${idx + 1} ${r.roomName} dibayar. ${rupiah(ownerNet(bill.amount))} diteruskan ke rekeningmu.`, `/app/sewa/${rid}`)
+  return txId
+}
+
+// ---------------- Check-in ----------------
+
+export function submitCheckin(s: DemoState, rid: string, report: Omit<ConditionReport, 'submittedAt'>) {
+  const r = getRental(s, rid)
+  r.checkin = { ...report, submittedAt: now() }
+  r.status = 'checkin_menunggu_pemilik'
+  log(r, s, r.studentId, 'Mengisi checklist kondisi kamar saat check-in.')
+  notify(s, r.ownerId, `${getUser(s, r.studentId)?.name} sudah check-in di ${r.roomName}. Konfirmasi checklist kondisi kamar.`, `/app/sewa/${rid}`)
+}
+
+export function confirmCheckin(s: DemoState, rid: string, ownerId: string) {
+  const r = getRental(s, rid)
+  r.checkin!.confirmedAt = now()
+  r.status = 'sewa_aktif'
+  r.firstRent = 'diteruskan'
+  log(r, s, ownerId, 'Mengonfirmasi checklist check-in.')
+  newTx(s, {
+    rentalId: rid, type: 'penerusan_sewa', amount: ownerNet(r.rent),
+    breakdown: [{ label: 'Sewa bulan pertama', amount: r.rent }, { label: 'Biaya layanan (dibayar pemilik)', amount: -FEES.monthlyServiceFee }],
+    position: 'diteruskan', fromName: ESCROW, toName: ownerDest(s, r), studentId: r.studentId, ownerId: r.ownerId,
+  })
+  const init = s.transactions.find((t) => t.rentalId === rid && t.type === 'pembayaran_awal')
+  if (init) init.note = 'Sewa pertama sudah diteruskan ke pemilik. Deposit masih ditahan di escrow.'
+  log(r, s, 'sistem', 'Sewa bulan pertama diteruskan ke pemilik. Deposit tetap ditahan.')
+  notify(s, r.studentId, `Check-in dikonfirmasi. Sewa pertama diteruskan ke pemilik; deposit ${rupiah(r.deposit)} tetap ditahan di escrow.`, `/app/sewa/${rid}`)
+}
+
+export function reportMismatch(s: DemoState, rid: string, reason: string) {
+  const r = getRental(s, rid)
+  const init = s.transactions.find((t) => t.rentalId === rid && t.type === 'pembayaran_awal')
+  const total = init?.amount ?? initialPaymentBreakdown(r.rent, r.deposit).total
+  r.status = 'dibatalkan_dana_kembali'
+  r.firstRent = 'dikembalikan'
+  r.depositState = 'dikembalikan'
+  r.cancelReason = reason
+  newTx(s, {
+    rentalId: rid, type: 'pengembalian_dana', amount: total, breakdown: init?.breakdown ?? [], position: 'dikembalikan',
+    fromName: ESCROW, toName: studentDest(s, r), studentId: r.studentId, ownerId: r.ownerId, note: 'Pengembalian penuh karena kamar dilaporkan tidak sesuai.',
+  })
+  if (init) init.note = 'Seluruh dana sudah dikembalikan ke mahasiswa.'
+  log(r, s, r.studentId, `Melaporkan kamar tidak sesuai: "${reason}"`)
+  log(r, s, 'sistem', `Dana ${rupiah(total)} dikembalikan ke mahasiswa. Tidak ada dana yang diteruskan ke pemilik.`)
+  notify(s, r.ownerId, `Mahasiswa melaporkan ${r.roomName} tidak sesuai. Dana dikembalikan ke mahasiswa.`, `/app/sewa/${rid}`)
+  notify(s, r.studentId, `Dana ${rupiah(total)} dikembalikan ke rekeningmu.`, `/app/riwayat`)
+}
+
+// ---------------- Check-out & deposit ----------------
+
+export function submitCheckout(s: DemoState, rid: string, date: string, report: Omit<ConditionReport, 'submittedAt'>) {
+  const r = getRental(s, rid)
+  r.checkout = { ...report, date, submittedAt: now() }
+  r.status = 'checkout_diajukan'
+  log(r, s, r.studentId, `Mengajukan check-out (tanggal keluar ${new Date(date).toLocaleDateString('id-ID')}) dan checklist kondisi keluar.`)
+  notify(s, r.ownerId, `${getUser(s, r.studentId)?.name} mengajukan check-out ${r.roomName}. Tinjau kondisi kamar.`, `/app/sewa/${rid}`)
+}
+
+function refundDeposit(s: DemoState, r: Rental, deduction: number, reasonNote: string) {
+  if (deduction > 0) {
+    newTx(s, {
+      rentalId: r.id, type: 'potongan_deposit', amount: deduction, breakdown: [{ label: `Potongan deposit (${reasonNote})`, amount: deduction }],
+      position: 'diteruskan', fromName: ESCROW, toName: ownerDest(s, r), studentId: r.studentId, ownerId: r.ownerId,
+    })
+  }
+  const refunded = r.deposit - deduction
+  const txId = newTx(s, {
+    rentalId: r.id, type: 'pengembalian_deposit', amount: refunded,
+    breakdown: [{ label: 'Deposit awal', amount: r.deposit }, { label: 'Potongan disetujui', amount: -deduction }],
+    position: 'dikembalikan', fromName: ESCROW, toName: studentDest(s, r), studentId: r.studentId, ownerId: r.ownerId,
+  })
+  r.refund = { deposit: r.deposit, deduction, refunded, at: now(), txId }
+  r.depositState = 'dikembalikan'
+  r.status = 'selesai'
+  log(r, s, 'sistem', `Deposit ${rupiah(refunded)} dikembalikan ke mahasiswa${deduction > 0 ? ` (potongan ${rupiah(deduction)})` : ''}. Sewa selesai.`)
+  notify(s, r.studentId, `Deposit ${rupiah(refunded)} sudah dikembalikan ke rekeningmu.`, `/app/kuitansi/${txId}`)
+  notify(s, r.ownerId, `Sewa ${r.roomName} selesai. ${deduction > 0 ? `Potongan ${rupiah(deduction)} diteruskan ke rekeningmu.` : 'Deposit dikembalikan penuh.'}`, `/app/sewa/${r.id}`)
+}
+
+export function ownerNoClaim(s: DemoState, rid: string, ownerId: string) {
+  const r = getRental(s, rid)
+  log(r, s, ownerId, 'Menyatakan tidak ada potongan deposit.')
+  refundDeposit(s, r, 0, '')
+}
+
+export function submitClaim(s: DemoState, rid: string, ownerId: string, claim: Omit<Claim, 'at'>) {
+  const r = getRental(s, rid)
+  if (claim.amount > r.deposit) throw new Error('Potongan melebihi deposit')
+  r.claim = { ...claim, at: now() }
+  r.status = 'klaim_diajukan'
+  log(r, s, ownerId, `Mengajukan klaim potongan ${rupiah(claim.amount)} (${claim.items.join(', ')}).`)
+  notify(s, r.studentId, `Pemilik mengajukan potongan deposit ${rupiah(claim.amount)}. Setujui atau ajukan keberatan.`, `/app/sewa/${rid}`)
+}
+
+export function acceptClaim(s: DemoState, rid: string) {
+  const r = getRental(s, rid)
+  r.studentResponse = { decision: 'setuju', at: now() }
+  log(r, s, r.studentId, 'Menyetujui klaim potongan deposit.')
+  refundDeposit(s, r, r.claim!.amount, r.claim!.items.join(', '))
+}
+
+export function objectClaim(s: DemoState, rid: string, reason: string) {
+  const r = getRental(s, rid)
+  r.studentResponse = { decision: 'keberatan', reason, at: now() }
+  r.status = 'keberatan'
+  r.mediation = { openedAt: now(), deadline: addDays(new Date(), SLA.mediationDays).toISOString() }
+  log(r, s, r.studentId, `Mengajukan keberatan: "${reason}"`)
+  log(r, s, 'sistem', `Kasus diteruskan ke Tim Mediasi. Target keputusan: ${SLA.mediationDays} hari (simulasi).`)
+  for (const m of s.users.filter((u) => u.role === 'mediasi')) notify(s, m.id, `Kasus sengketa baru: ${r.roomName}, ${r.propertyName}.`, `/app/sengketa/${rid}`)
+  notify(s, r.ownerId, `Mahasiswa mengajukan keberatan atas klaim potongan ${r.roomName}. Kasus masuk mediasi.`, `/app/sewa/${rid}`)
+}
+
+export function decideMediation(s: DemoState, rid: string, mediatorId: string, amount: number, reason: string) {
+  const r = getRental(s, rid)
+  r.mediation = { ...r.mediation!, decidedAmount: amount, reason, decidedAt: now(), mediator: getUser(s, mediatorId)?.name }
+  log(r, s, mediatorId, `Memutuskan potongan ${rupiah(amount)}. Alasan: "${reason}"`)
+  refundDeposit(s, r, amount, 'keputusan mediasi')
+}
+
+// ---------------- Pengaduan ----------------
+
+export function createComplaint(s: DemoState, userId: string, d: { category: string; description: string; attachment?: string; rentalId?: string }) {
+  s.counters.ticket++
+  const id = uid('cp')
+  const u = getUser(s, userId)!
+  s.complaints.unshift({
+    id, ticket: `SR-ADU-${new Date().getFullYear()}-${String(s.counters.ticket).padStart(4, '0')}`, userId, ...d, status: 'diterima', createdAt: now(),
+    targetAt: addDays(new Date(), 1).toISOString(),
+    messages: [
+      { from: 'pengguna', name: u.name, text: d.description, at: now() },
+      { from: 'petugas', name: 'Sistem', text: `Pengaduan diterima. Petugas akan merespons maks. ${SLA.complaintResponseHours} jam (simulasi).`, at: now() },
+    ],
+  })
+  return id
+}
+
+export function addComplaintMessage(s: DemoState, cid: string, userId: string, text: string) {
+  const c = s.complaints.find((x) => x.id === cid)!
+  c.messages.push({ from: 'pengguna', name: getUser(s, userId)?.name ?? 'Pengguna', text, at: now() })
+}
+
+export function advanceComplaint(s: DemoState, cid: string) {
+  const c = s.complaints.find((x) => x.id === cid)!
+  if (c.status === 'diterima') {
+    c.status = 'diproses'
+    c.messages.push({ from: 'petugas', name: 'Petugas Layanan (Dimas)', text: 'Halo, terima kasih sudah melapor. Kami sedang memeriksa data transaksimu bersama PJP Mitra (simulasi).', at: now() })
+  } else if (c.status === 'diproses') {
+    c.status = 'selesai'
+    c.messages.push({ from: 'petugas', name: 'Petugas Layanan (Dimas)', text: 'Masalah sudah kami tindak lanjuti. Jika belum puas, kamu bisa eskalasi ke PJP Mitra atau Bank Indonesia (lihat info di bawah).', at: now() })
+  }
+  notify(s, c.userId, `Status pengaduan ${c.ticket}: ${c.status === 'diproses' ? 'Diproses' : 'Selesai'}.`, `/app/pengaduan/${cid}`)
+}
+
+export function markAllRead(s: DemoState, userId: string) {
+  s.notifications.forEach((n) => {
+    if (n.userId === userId) n.read = true
+  })
+}
