@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Building2, CheckCircle2, GraduationCap, Headset, Lock, Mail, Menu,
-  Ghost, Scissors, Send, X, Clock, UserPlus, UserCheck, Scale, LayoutDashboard, ShieldCheck, BadgeCheck, KeyRound, ArrowRight, ChevronDown, LogOut, UserRound,
+  Ghost, Scissors, Send, X, Clock, UserPlus, UserCheck, Scale, LayoutDashboard, ShieldCheck, BadgeCheck, KeyRound, ArrowRight, ChevronDown, LogOut, UserRound, Home, MessageSquareWarning, MessagesSquare,
 } from 'lucide-react'
 import { useStore } from '@/store/store'
 import { logout } from '@/store/actions'
@@ -185,6 +185,16 @@ function ProfileMenu() {
             <Link role="menuitem" to="/app" className={item} onClick={() => setOpen(false)}>
               <LayoutDashboard className="h-4 w-4" /> Buka Dasbor
             </Link>
+            <Link role="menuitem" to="/app/sewa" className={item} onClick={() => setOpen(false)}>
+              <Home className="h-4 w-4" /> Sewa Saya
+            </Link>
+            <Link role="menuitem" to="/app/pengaduan" className={item} onClick={() => setOpen(false)}>
+              <MessageSquareWarning className="h-4 w-4" /> Pengaduan
+            </Link>
+            <Link role="menuitem" to="/app/chat-cs" className={item} onClick={() => setOpen(false)}>
+              <MessagesSquare className="h-4 w-4" /> {me.role === 'mediasi' ? 'Inbox CS' : 'Chat CS'}
+            </Link>
+            <div className="my-1.5 h-px bg-line" aria-hidden />
             <Link role="menuitem" to="/app/profil" className={item} onClick={() => setOpen(false)}>
               <UserRound className="h-4 w-4" /> Profil & Privasi
             </Link>
