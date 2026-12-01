@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight, BadgeCheck, BedDouble, Check, ChevronLeft, ChevronRight, Copy, Eye, Flame, Gift, KeyRound, Lock, MapPin, PiggyBank, Search, ShieldCheck,
@@ -353,6 +353,18 @@ function Vouchers() {
   const page = Math.min(pageRaw, Math.max(0, pages.length - 1))
   const go = (n: number) => setPage(Math.max(0, Math.min(pages.length - 1, n)))
   const touchX = useRef<number | null>(null)
+  // Tinggi area = tinggi slide aktif (slide dengan 2 tiket tidak ikut setinggi slide 4 tiket)
+  const pageRefs = useRef<(HTMLUListElement | null)[]>([])
+  const [trackH, setTrackH] = useState<number>()
+  useLayoutEffect(() => {
+    const el = pageRefs.current[page]
+    if (!el) return
+    const measure = () => setTrackH(el.offsetHeight)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [page, pages.length])
   // Klaim disimpan per akun: tiap akun punya daftar voucher sendiri
   const claimed = me?.claimedVouchers ?? []
 
@@ -373,30 +385,13 @@ function Vouchers() {
 
   return (
     <section aria-labelledby="voucher-title" className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
-      <SectionTitle
-        icon={Ticket}
-        eyebrow="Tiket promo"
-        title="Klaim voucher, hemat lebih banyak"
-        action={
-          pages.length > 1 && (
-            <div className="flex items-center gap-2">
-              <span className="text-sm tabular-nums text-muted">
-                {page + 1} / {pages.length}
-              </span>
-              <button type="button" onClick={() => go(page - 1)} disabled={page === 0} aria-label="Voucher sebelumnya" className="grid h-9 w-9 place-items-center rounded-full border border-line bg-card text-ink transition-all hover:border-fjord/50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button type="button" onClick={() => go(page + 1)} disabled={page === pages.length - 1} aria-label="Voucher berikutnya" className="grid h-9 w-9 place-items-center rounded-full border border-line bg-card text-ink transition-all hover:border-fjord/50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          )
-        }
-      />
+      <SectionTitle icon={Ticket} eyebrow="Tiket promo" title="Klaim voucher, hemat lebih banyak" />
 
       {/* Maks. 4 voucher per slide; slide bergeser ke samping (motion-ok: tetap beranimasi walau "kurangi gerakan" aktif) */}
+      <div className="relative mt-5">
       <div
-        className="motion-ok -my-1 mt-5 overflow-hidden py-1"
+        className="motion-ok -my-1 overflow-hidden py-1 transition-[height] duration-500 ease-[cubic-bezier(.2,.7,.2,1)]"
+        style={{ height: trackH ? trackH + 8 : undefined }}
         role="region"
         aria-roledescription="carousel"
         aria-label="Daftar voucher"
@@ -413,9 +408,16 @@ function Vouchers() {
           touchX.current = null
         }}
       >
-        <div className="flex transition-transform duration-500 ease-[cubic-bezier(.2,.7,.2,1)]" style={{ transform: `translateX(-${page * 100}%)` }}>
+        <div className="flex items-start transition-transform duration-500 ease-[cubic-bezier(.2,.7,.2,1)]" style={{ transform: `translateX(-${page * 100}%)` }}>
           {pages.map((list, pi) => (
-            <ul key={pi} aria-hidden={pi !== page} className="grid w-full shrink-0 auto-rows-fr gap-4 sm:grid-cols-2">
+            <ul
+              key={pi}
+              ref={(el) => {
+                pageRefs.current[pi] = el
+              }}
+              aria-hidden={pi !== page}
+              className="grid w-full shrink-0 gap-4 sm:grid-cols-2"
+            >
               {list.map((v, i) => {
                 const done = claimed.includes(v.code)
                 return (
@@ -454,6 +456,30 @@ function Vouchers() {
             </ul>
           ))}
         </div>
+      </div>
+      {/* Panah di samping kiri & kanan (desktop) */}
+      {pages.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={() => go(page - 1)}
+            disabled={page === 0}
+            aria-label="Voucher sebelumnya"
+            className="absolute -left-5 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-card text-ink shadow-lift transition-all hover:scale-105 hover:border-fjord/50 disabled:pointer-events-none disabled:opacity-0 lg:grid"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => go(page + 1)}
+            disabled={page === pages.length - 1}
+            aria-label="Voucher berikutnya"
+            className="absolute -right-5 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-line bg-card text-ink shadow-lift transition-all hover:scale-105 hover:border-fjord/50 disabled:pointer-events-none disabled:opacity-0 lg:grid"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </>
+      )}
       </div>
 
       {pages.length > 1 && (
