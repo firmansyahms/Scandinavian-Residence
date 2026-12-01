@@ -473,9 +473,11 @@ export default function AppShell() {
               <BookOpenCheck className="h-5 w-5" /> Skenario Demo
             </button>
           )}
-          <button onClick={() => setResetOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-bg hover:text-ink">
-            <RotateCcw className="h-5 w-5" /> Reset data demo
-          </button>
+          {!viewAs && (
+            <button onClick={() => setResetOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-bg hover:text-ink">
+              <RotateCcw className="h-5 w-5" /> Reset data demo
+            </button>
+          )}
           <button onClick={doLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-bg hover:text-ink">
             <LogOut className="h-5 w-5" /> Keluar
           </button>
@@ -587,9 +589,11 @@ export default function AppShell() {
                   <BookOpenCheck className="h-5 w-5 text-fjord" /> Skenario Demo
                 </button>
               )}
-              <button onClick={() => { setMoreOpen(false); setResetOpen(true) }} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium hover:bg-bg">
-                <RotateCcw className="h-5 w-5 text-fjord" /> Reset data demo
-              </button>
+              {!viewAs && (
+                <button onClick={() => { setMoreOpen(false); setResetOpen(true) }} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium hover:bg-bg">
+                  <RotateCcw className="h-5 w-5 text-fjord" /> Reset data demo
+                </button>
+              )}
               <button onClick={doLogout} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium hover:bg-bg">
                 <LogOut className="h-5 w-5 text-fjord" /> Keluar
               </button>

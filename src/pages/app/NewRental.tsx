@@ -5,7 +5,7 @@ import { ArrowLeft, BadgeCheck, Plus, Search, Smartphone, Ticket, Trash2, X, Zap
 import { Alert, Button, Card, CardBody, CardHeader, Field, Input, Money, PageHeader, RadioCard, Select, Textarea } from '@/components/ui'
 import { Photo, useToast } from '@/components/common'
 import { useStore } from '@/store/store'
-import { createRental, updateRentalTerms, type RentalDraft } from '@/store/actions'
+import { createRental, demoTools, updateRentalTerms, type RentalDraft } from '@/store/actions'
 import { DEFAULT_RULES } from '@/store/seed'
 import { FEES, initialPaymentBreakdown } from '@/config/fees'
 import { addDays, dateInputValue, isValidPhone, cn } from '@/lib/utils'
@@ -48,7 +48,14 @@ export default function NewRental() {
   const [voucherErr, setVoucherErr] = useState<string>()
   const claimed = me?.claimedVouchers ?? []
 
-  const props = useMemo(() => state.properties.filter((p) => p.verified && (p.name + p.address).toLowerCase().includes(q.toLowerCase())), [state.properties, q])
+  // Cari kos: nama, alamat, atau kota (min. 2 huruf). Tidak menampilkan semua kos sekaligus.
+  const needle = q.trim().toLowerCase()
+  const searching = needle.length >= 2
+  const results = useMemo(
+    () => (searching ? state.properties.filter((p) => p.verified && `${p.name} ${p.address} ${p.city}`.toLowerCase().includes(needle)) : []),
+    [state.properties, needle, searching],
+  )
+  const MAX_RESULTS = 5
   const prop = state.properties.find((p) => p.id === propertyId)
   // Datang dari halaman detail kos dengan kamar yang sudah dipilih: tampilkan kamar itu saja,
   // tanpa daftar semua kos. Untuk ganti kamar, pengguna kembali ke halaman detail kos.
@@ -210,12 +217,50 @@ export default function NewRental() {
 
               {mode === 'listing' ? (
                 <div className="space-y-3">
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-                    <Input aria-label="Cari kos" placeholder="Cari nama kos atau alamat" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
-                  </div>
-                  {props.length === 0 && <p className="py-4 text-center text-sm text-muted">Kos tidak ditemukan. Coba kata lain atau undang pemilik kos.</p>}
-                  {props.map((p) => {
+                  {/* Kos yang sudah dipilih (tanpa sedang mencari): tampilkan kos itu saja */}
+                  {prop && !searching ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm text-muted">Kos terpilih</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPropertyId('')
+                          setRoomId('')
+                          window.setTimeout(() => document.getElementById('cari-kos-form')?.focus(), 30)
+                        }}
+                        className="text-sm font-semibold text-fjord hover:underline"
+                      >
+                        Ganti kos
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="relative">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+                        <Input id="cari-kos-form" aria-label="Cari kos" placeholder="Ketik nama kos, alamat, atau kota" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
+                      </div>
+                      {!searching && (
+                        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line px-4 py-6 text-center">
+                          <p className="text-sm text-muted">Ketik minimal 2 huruf untuk mencari kos, contoh: <span className="font-semibold text-ink">Melati</span>, <span className="font-semibold text-ink">Depok</span>.</p>
+                          <Link to="/kos" className="inline-flex items-center gap-1.5 rounded-xl bg-fjord px-4 py-2 text-sm font-semibold text-onaccent hover:bg-fjord-dark">
+                            <Search className="h-4 w-4" aria-hidden /> Cari di halaman Cari Kos
+                          </Link>
+                          <p className="text-xs text-muted">Di sana kamu bisa memfilter lokasi, fasilitas, dan harga, lalu menekan “Ajukan sewa kamar ini”.</p>
+                        </div>
+                      )}
+                      {searching && results.length === 0 && (
+                        <p className="py-4 text-center text-sm text-muted">
+                          Kos tidak ditemukan. Coba kata lain, <Link to="/kos" className="font-semibold text-fjord hover:underline">cari di halaman Cari Kos</Link>, atau undang pemilik kos.
+                        </p>
+                      )}
+                      {searching && results.length > MAX_RESULTS && (
+                        <p className="text-xs text-muted">
+                          Menampilkan {MAX_RESULTS} dari {results.length} kos. Perjelas kata kunci atau <Link to="/kos" className="font-semibold text-fjord hover:underline">lihat semua di Cari Kos</Link>.
+                        </p>
+                      )}
+                    </>
+                  )}
+                  {(searching ? results.slice(0, MAX_RESULTS) : prop ? [prop] : []).map((p) => {
                     const owner = state.users.find((u) => u.id === p.ownerId)
                     const taken = (roomNm: string) => isRoomTaken(state, p.id, roomNm, editing?.id)
                     return (
@@ -240,7 +285,10 @@ export default function NewRental() {
                                 key={room.id}
                                 disabled={isTaken}
                                 aria-pressed={sel}
-                                onClick={() => pickRoom(p.id, room.id)}
+                                onClick={() => {
+                                  pickRoom(p.id, room.id)
+                                  setQ('')
+                                }}
                                 className={cn('rounded-lg border p-2.5 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50', sel ? 'border-fjord bg-fjord-light' : 'border-line bg-card hover:bg-bg')}
                               >
                                 <span className="flex justify-between font-semibold">
@@ -260,7 +308,7 @@ export default function NewRental() {
                     )
                   })}
                   {errors.room && <p className="text-xs font-medium text-danger">{errors.room}</p>}
-                  <p className="text-xs text-muted">Tips demo: pilih kamar di Kos Melati agar bisa disetujui lewat akun Ibu Sari.</p>
+                  {demoTools(state) && <p className="text-xs text-muted">Tips demo: pilih kamar di Kos Melati agar bisa disetujui lewat akun Ibu Sari.</p>}
                 </div>
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2">
