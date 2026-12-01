@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Building2, CheckCircle2, GraduationCap, Headset, Lock, Mail, Menu,
-  Ghost, Scissors, Send, X, Clock, UserPlus, UserCheck, Scale, LayoutDashboard, ShieldCheck, BadgeCheck, KeyRound, ArrowRight, ChevronDown, LogOut, UserRound, Home, MessageSquareWarning, MessagesSquare,
+  Ghost, Scissors, Send, X, Clock, UserPlus, UserCheck, Scale, LayoutDashboard, ShieldCheck, BadgeCheck, KeyRound, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, LogOut, UserRound, Home, MessageSquareWarning, MessagesSquare,
 } from 'lucide-react'
 import { useStore } from '@/store/store'
 import { logout } from '@/store/actions'
@@ -13,7 +13,7 @@ import { Logo, Photo, Reveal, useToast } from '@/components/common'
 import { setReturnTo } from '@/lib/returnTo'
 import { ThemeToggle } from '@/lib/theme'
 import { FundFlowDiagram } from '@/components/escrow'
-import { FEES, initialPaymentBreakdown } from '@/config/fees'
+import { FEES, initialPaymentBreakdown, ownerNet } from '@/config/fees'
 import { CONTACT_EMAIL, PARTNER_PJP } from '@/config/app'
 import { PHOTOS } from '@/lib/images'
 import { rupiah } from '@/lib/format'
@@ -218,6 +218,202 @@ function ProfileMenu() {
   )
 }
 
+// ---------------------------------------------------------------------
+// Hero carousel: 3 contoh tahap escrow, berganti otomatis / bisa digeser
+// ---------------------------------------------------------------------
+type StepState = 'done' | 'active' | 'todo'
+interface HeroSlide {
+  photo: string
+  alt: string
+  place: string
+  badge: { tone: 'info' | 'success' | 'wood'; text: string }
+  caption: string
+  amount: number
+  steps: { text: string; state: StepState }[]
+}
+
+const SLIDE_MS = 5000
+
+function heroSlides(total: number): HeroSlide[] {
+  return [
+    {
+      photo: PHOTOS.hero,
+      alt: 'Kamar bergaya Skandinavia dengan kasur putih dan dinding terang',
+      place: 'Kos Melati · Kamar 2',
+      badge: { tone: 'info', text: 'Dana ditahan di escrow' },
+      caption: 'Pembayaran awal',
+      amount: total,
+      steps: [
+        { text: 'Dibayar ke rekening escrow', state: 'done' },
+        { text: 'Menunggu check-in & cek kamar', state: 'active' },
+        { text: 'Diteruskan ke pemilik', state: 'todo' },
+      ],
+    },
+    {
+      photo: PHOTOS.room1,
+      alt: 'Kamar kos terang dengan kasur, meja belajar, dan jendela besar',
+      place: 'Kos Cemara Asri · Kamar A1',
+      badge: { tone: 'success', text: 'Sewa diteruskan' },
+      caption: 'Diterima pemilik',
+      amount: ownerNet(950_000),
+      steps: [
+        { text: 'Dibayar ke rekening escrow', state: 'done' },
+        { text: 'Check-in & kondisi kamar dikonfirmasi', state: 'done' },
+        { text: 'Sewa diteruskan, deposit tetap ditahan', state: 'active' },
+      ],
+    },
+    {
+      photo: PHOTOS.room3,
+      alt: 'Sudut kamar minimalis dengan sofa dan tanaman hias',
+      place: 'Rumah Teduh · Kamar T1',
+      badge: { tone: 'wood', text: 'Deposit dikembalikan' },
+      caption: 'Deposit kembali utuh',
+      amount: 1_500_000,
+      steps: [
+        { text: 'Check-out diajukan', state: 'done' },
+        { text: 'Foto masuk vs keluar dibandingkan', state: 'done' },
+        { text: 'Deposit dikembalikan ke mahasiswa', state: 'active' },
+      ],
+    },
+  ]
+}
+
+function StepIcon({ state }: { state: StepState }) {
+  if (state === 'done') return <CheckCircle2 className="h-4 w-4 shrink-0 text-fjord" aria-hidden />
+  if (state === 'active')
+    return (
+      <span className="flex h-4 w-4 shrink-0 animate-pulse-ring items-center justify-center rounded-full border-2 border-fjord" aria-hidden>
+        <span className="h-1.5 w-1.5 rounded-full bg-fjord" />
+      </span>
+    )
+  return <span className="h-4 w-4 shrink-0 rounded-full border border-line" aria-hidden />
+}
+
+function HeroCarousel({ total }: { total: number }) {
+  const slides = heroSlides(total)
+  const [idx, setIdx] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const touchX = useRef<number | null>(null)
+  const go = (n: number) => setIdx((n + slides.length) % slides.length)
+
+  // Ganti otomatis; jeda saat kursor/fokus di carousel. Bergantung pada idx supaya timer mulai ulang setelah digeser manual.
+  useEffect(() => {
+    if (paused) return
+    const t = window.setTimeout(() => go(idx + 1), SLIDE_MS)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, paused])
+
+  const s = slides[idx]
+  return (
+    <div
+      className="motion-ok relative animate-scale-in [animation-delay:150ms]"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Contoh alur dana escrow"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') go(idx - 1)
+        if (e.key === 'ArrowRight') go(idx + 1)
+      }}
+      onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+      onTouchEnd={(e) => {
+        if (touchX.current === null) return
+        const dx = e.changedTouches[0].clientX - touchX.current
+        if (Math.abs(dx) > 40) go(idx + (dx < 0 ? 1 : -1))
+        touchX.current = null
+      }}
+    >
+      <div className="absolute -inset-4 -z-10 rounded-[28px] bg-gradient-to-br from-fjord-light via-transparent to-wood-light opacity-80 blur-2xl" aria-hidden />
+
+      {/* Foto: crossfade + zoom halus */}
+      <div className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-line">
+        {slides.map((sl, i) => (
+          <div
+            key={sl.place}
+            aria-hidden={i !== idx}
+            className={cn(
+              'absolute inset-0 transition-[opacity,transform] duration-[1100ms] ease-out',
+              i === idx ? 'scale-100 opacity-100' : 'pointer-events-none scale-110 opacity-0',
+            )}
+          >
+            <Photo src={sl.photo} alt={sl.alt} className="h-full w-full" />
+          </div>
+        ))}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/30 to-transparent" aria-hidden />
+
+        {/* Panah kiri/kanan */}
+        {[
+          { dir: -1, label: 'Contoh sebelumnya', Icon: ChevronLeft, cls: 'left-3' },
+          { dir: 1, label: 'Contoh berikutnya', Icon: ChevronRight, cls: 'right-3' },
+        ].map(({ dir, label, Icon, cls }) => (
+          <button
+            key={dir}
+            type="button"
+            onClick={() => go(idx + dir)}
+            aria-label={label}
+            className={cn(
+              'absolute top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/35 text-white backdrop-blur transition-all hover:scale-110 hover:bg-black/55 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100',
+              cls,
+            )}
+          >
+            <Icon className="h-5 w-5" />
+          </button>
+        ))}
+
+        {/* Indikator + bar progres */}
+        <div className="absolute left-4 top-4 flex gap-1.5" role="tablist" aria-label="Pilih contoh">
+          {slides.map((sl, i) => (
+            <button
+              key={sl.place}
+              type="button"
+              role="tab"
+              aria-selected={i === idx}
+              aria-label={`Contoh ${i + 1}: ${sl.badge.text}`}
+              onClick={() => go(i)}
+              className={cn('relative h-1.5 overflow-hidden rounded-full bg-white/40 transition-all duration-300', i === idx ? 'w-10' : 'w-4 hover:bg-white/70')}
+            >
+              {i === idx && (
+                <span
+                  key={idx}
+                  className="absolute inset-0 origin-left rounded-full bg-white"
+                  style={{ animation: `progress-fill ${SLIDE_MS}ms linear forwards`, animationPlayState: paused ? 'paused' : 'running' }}
+                />
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Kartu status: masuk dari samping tiap ganti slide, tetap melayang */}
+      <div className="absolute -bottom-6 left-4 right-4 animate-float sm:left-auto sm:right-6 sm:w-80">
+        <Card key={idx} className="animate-card-in p-4 shadow-lift" aria-live="polite">
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-xs font-medium text-muted">{s.place}</p>
+            <Badge tone={s.badge.tone}>{s.badge.text}</Badge>
+          </div>
+          <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-muted">{s.caption}</p>
+          <p className="text-2xl font-bold tabular-nums">{rupiah(s.amount)}</p>
+          <div className="mt-3 space-y-2 text-xs">
+            {s.steps.map((st, i) => (
+              <div
+                key={st.text}
+                className={cn('flex animate-fade-up items-center gap-2', st.state === 'active' ? 'font-semibold text-fjord' : st.state === 'done' ? 'text-body' : 'text-muted')}
+                style={{ animationDelay: `${150 + i * 110}ms` }}
+              >
+                <StepIcon state={st.state} /> {st.text}
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  )
+}
+
 export default function Landing() {
   const sample = initialPaymentBreakdown(FEES.sampleRent, FEES.sampleDeposit)
   useHashScroll()
@@ -259,33 +455,7 @@ export default function Landing() {
               </Link>
             </div>
           </div>
-          <div className="relative animate-scale-in [animation-delay:150ms]">
-            <div className="absolute -inset-4 -z-10 rounded-[28px] bg-gradient-to-br from-fjord-light via-transparent to-wood-light opacity-80 blur-2xl" aria-hidden />
-            <div className="overflow-hidden rounded-2xl border border-line">
-              <Photo src={PHOTOS.hero} alt="Kamar bergaya Skandinavia dengan kasur putih dan dinding terang" className="aspect-[4/3] w-full transition-transform duration-[1.2s] ease-out hover:scale-[1.03]" />
-            </div>
-            <Card className="absolute -bottom-6 left-4 right-4 animate-float p-4 shadow-lift sm:left-auto sm:right-6 sm:w-80">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-muted">Kos Melati · Kamar 2</p>
-                <Badge tone="info">Dana ditahan di escrow</Badge>
-              </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums">{rupiah(sample.total)}</p>
-              <div className="mt-3 space-y-2 text-xs">
-                <div className="flex items-center gap-2 text-body">
-                  <CheckCircle2 className="h-4 w-4 text-fjord" /> Dibayar ke rekening escrow
-                </div>
-                <div className="flex items-center gap-2 font-semibold text-fjord">
-                  <span className="flex h-4 w-4 animate-pulse-ring items-center justify-center rounded-full border-2 border-fjord">
-                    <span className="h-1.5 w-1.5 rounded-full bg-fjord" />
-                  </span>
-                  Menunggu check-in &amp; cek kamar
-                </div>
-                <div className="flex items-center gap-2 text-muted">
-                  <span className="h-4 w-4 rounded-full border border-line" /> Diteruskan ke pemilik
-                </div>
-              </div>
-            </Card>
-          </div>
+          <HeroCarousel total={sample.total} />
         </section>
 
         {/* Masalah */}

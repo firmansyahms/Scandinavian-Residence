@@ -124,9 +124,12 @@
   .stagger > *:nth-child(n+7) { animation-delay: 340ms; }
 }
 
-/* Hormati pengaturan "kurangi gerakan" di perangkat */
+/* Hormati pengaturan "kurangi gerakan" di perangkat.
+   Kecuali elemen di dalam .motion-ok (carousel hero): animasinya tetap jalan karena memang bagian dari konten. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  :where(*:not(.motion-ok, .motion-ok *)),
+  :where(*:not(.motion-ok, .motion-ok *))::before,
+  :where(*:not(.motion-ok, .motion-ok *))::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
