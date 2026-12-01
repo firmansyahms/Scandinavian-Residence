@@ -81,10 +81,13 @@ export default function CheckOut() {
             <ConditionCompare
               rental={preview}
               onlyCheckout
-              onAdd={() => {
-                // Tambah item kosong ke checklist keluar, lalu bawa pengguna ke kolom namanya.
+              // Saran sama seperti di checklist keluar: item check-in yang belum ditambahkan.
+              suggestions={(r.checkin?.items ?? []).map((x) => x.item).filter((n) => !items.some((it) => it.item.trim().toLowerCase() === n.trim().toLowerCase()))}
+              onAdd={(name = '') => {
+                // Tambah item ke checklist keluar. Dari tombol kosong: bawa pengguna ke kolom namanya.
                 const i = items.length
-                setItems([...items, { id: uid('ci'), item: '', status: 'baik', note: '' }])
+                setItems([...items, { id: uid('ci'), item: name, status: 'baik', note: '' }])
+                if (name) return
                 setTimeout(() => {
                   const el = document.getElementById(`ci-name-keluar-${i}`)
                   el?.scrollIntoView({ behavior: 'smooth', block: 'center' })

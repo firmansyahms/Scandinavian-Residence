@@ -276,9 +276,9 @@ export function ChecklistForm({ items, onChange, variant, errors, suggestions = 
 // ---------- Compare in vs out ----------
 /**
  * `onlyCheckout`: hanya baris untuk item yang sudah ditambahkan di checklist keluar (pratinjau saat check-out),
- * bukan seluruh item check-in. `onAdd`: tampilkan tombol "+ Tambah item".
+ * bukan seluruh item check-in. `onAdd`: tampilkan tombol "+ Tambah item" (dan chip saran bila `suggestions` diisi).
  */
-export function ConditionCompare({ rental, highlight, onlyCheckout, onAdd }: { rental: Rental; highlight?: string[]; onlyCheckout?: boolean; onAdd?: () => void }) {
+export function ConditionCompare({ rental, highlight, onlyCheckout, onAdd, suggestions }: { rental: Rental; highlight?: string[]; onlyCheckout?: boolean; onAdd?: (name?: string) => void; suggestions?: string[] }) {
   const ins = rental.checkin?.items ?? []
   const outs = (rental.checkout?.items ?? []).filter((o) => o.item.trim())
   // Default: gabungan semua item saat masuk + item baru yang hanya dicatat saat keluar.
@@ -286,13 +286,25 @@ export function ConditionCompare({ rental, highlight, onlyCheckout, onAdd }: { r
     ? outs.map((o) => o.item)
     : [...ins.map((a) => a.item), ...outs.map((o) => o.item).filter((n) => !ins.some((a) => normItem(a.item) === normItem(n)))]
   const addButton = onAdd && (
-    <button
-      type="button"
-      onClick={onAdd}
-      className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line py-3.5 text-sm font-semibold text-fjord transition-colors hover:border-fjord/50 hover:bg-fjord-light/40"
-    >
-      <Plus className="h-4 w-4" /> Tambah item
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => onAdd()}
+        className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line py-3.5 text-sm font-semibold text-fjord transition-colors hover:border-fjord/50 hover:bg-fjord-light/40"
+      >
+        <Plus className="h-4 w-4" /> Tambah item
+      </button>
+      {suggestions && suggestions.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-muted">Saran:</span>
+          {suggestions.map((s) => (
+            <button key={s} type="button" onClick={() => onAdd(s)} className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-body hover:border-fjord/40 hover:text-fjord">
+              <Plus className="h-3 w-3" aria-hidden /> {s}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
   )
   if (names.length === 0)
     return (
