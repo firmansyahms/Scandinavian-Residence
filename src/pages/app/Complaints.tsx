@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Clock, MessageSquareWarning, Plus } from 'lucide-react'
+import { CheckCircle2, Clock, MessageSquareWarning, Plus } from 'lucide-react'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, PageHeader, Select, Textarea } from '@/components/ui'
 import { PhotoPicker, useToast } from '@/components/common'
 import { useStore } from '@/store/store'
@@ -8,7 +8,11 @@ import { createComplaint } from '@/store/actions'
 import type { ComplaintStatus } from '@/store/types'
 import { tanggalWaktu } from '@/lib/format'
 import { SLA } from '@/config/app'
+import { cn } from '@/lib/utils'
 import { visibleRentals } from './helpers'
+
+/** Panjang minimal deskripsi pengaduan */
+const DESC_MIN = 20
 import { EscalationInfo } from './ComplaintDetail'
 
 export const COMPLAINT_STATUS: Record<ComplaintStatus, { label: string; tone: 'info' | 'warning' | 'success' }> = {
@@ -26,6 +30,8 @@ export default function Complaints() {
   const [showForm, setShowForm] = useState(false)
   const [category, setCategory] = useState('')
   const [description, setDescription] = useState('')
+  const descLen = description.trim().length
+  const descOk = descLen >= DESC_MIN
   const [rentalId, setRentalId] = useState('')
   const [attachment, setAttachment] = useState<string>()
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -38,7 +44,7 @@ export default function Complaints() {
     e.preventDefault()
     const er: Record<string, string> = {}
     if (!category) er.category = 'Pilih kategori pengaduan.'
-    if (description.trim().length < 20) er.description = 'Ceritakan masalahmu minimal 20 huruf supaya kami bisa bantu.'
+    if (!descOk) er.description = `Ceritakan masalahmu minimal ${DESC_MIN} huruf supaya kami bisa bantu.`
     setErrors(er)
     if (Object.keys(er).length) return
     setBusy(true)
@@ -77,8 +83,32 @@ export default function Complaints() {
                       </Select>
                     </Field>
                   </div>
-                  <Field label="Deskripsi" htmlFor="desc" error={errors.description} hint={`${description.trim().length}/20 huruf minimal`} required>
-                    <Textarea id="desc" value={description} invalid={!!errors.description} onChange={(e) => setDescription(e.target.value)} placeholder="Ceritakan apa yang terjadi, kapan, dan apa yang kamu harapkan." />
+                  <Field
+                    label="Deskripsi"
+                    htmlFor="desc"
+                    // Begitu sudah cukup panjang, pesan error lama langsung hilang dan diganti tanda centang.
+                    error={descOk ? undefined : errors.description}
+                    hint={
+                      descOk ? (
+                        <span className="inline-flex items-center gap-1 font-medium text-success">
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> Deskripsi sudah cukup · {descLen} huruf
+                        </span>
+                      ) : (
+                        <span aria-live="polite">
+                          {descLen}/{DESC_MIN} huruf · kurang {DESC_MIN - descLen} huruf lagi
+                        </span>
+                      )
+                    }
+                    required
+                  >
+                    <Textarea
+                      id="desc"
+                      value={description}
+                      invalid={!descOk && !!errors.description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Ceritakan apa yang terjadi, kapan, dan apa yang kamu harapkan."
+                      className={cn('transition-colors', descOk && 'border-success/60 focus:border-success')}
+                    />
                   </Field>
                   <div className="max-w-xs">
                     <p className="mb-2 text-sm font-semibold">Lampiran (opsional)</p>
