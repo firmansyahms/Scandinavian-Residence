@@ -8,7 +8,7 @@ import { requestData, savePin, setConsent } from '@/store/actions'
 import { ROLE_LABEL } from '@/store/types'
 import { maskNik, maskPhone, tanggal, tanggalWaktu } from '@/lib/format'
 import { PARTNER_EKYC } from '@/config/app'
-import { pinProblem } from '../onboarding/CreatePin'
+import { pinError, pinWeakness, WeakPinWarning } from '../onboarding/CreatePin'
 
 export default function Profile() {
   const { me, state, act } = useStore()
@@ -200,7 +200,7 @@ function ChangePinDialog({ open, onClose }: { open: boolean; onClose: () => void
   }
   const submit = () => {
     if (old !== me!.pin) return setErr('PIN lama salah.')
-    const p = pinProblem(p1)
+    const p = pinError(p1)
     if (p) return setErr(p)
     if (p1 === old) return setErr('PIN baru harus berbeda dari PIN lama.')
     if (p1 !== p2) return setErr('Konfirmasi PIN baru tidak sama.')
@@ -209,7 +209,7 @@ function ChangePinDialog({ open, onClose }: { open: boolean; onClose: () => void
     close()
   }
   return (
-    <Dialog open={open} onClose={close} title="Ubah PIN transaksi" footer={<><Button variant="outline" onClick={close}>Batal</Button><Button onClick={submit}>Simpan PIN</Button></>}>
+    <Dialog open={open} onClose={close} title="Ubah PIN transaksi" footer={<><Button variant="outline" onClick={close}>Batal</Button><Button onClick={submit}>{pinWeakness(p1) ? 'Tetap simpan PIN ini' : 'Simpan PIN'}</Button></>}>
       <div className="space-y-5">
         <div className="space-y-2">
           <p className="text-center text-sm font-semibold">PIN lama</p>
@@ -224,6 +224,8 @@ function ChangePinDialog({ open, onClose }: { open: boolean; onClose: () => void
           <CodeInput label="Konfirmasi PIN baru" value={p2} onChange={(v) => { setP2(v); setErr(undefined) }} mask />
         </div>
         {err && <p className="text-center text-sm font-medium text-danger" role="alert">{err}</p>}
+        {/* PIN lemah: hanya peringatan, tetap boleh disimpan */}
+        {!err && pinWeakness(p1) && <WeakPinWarning reason={pinWeakness(p1)!} />}
         <p className="text-center text-xs text-muted">PIN demo awal: 123456. Hindari angka berurutan atau sama semua.</p>
       </div>
     </Dialog>
