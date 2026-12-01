@@ -44,6 +44,10 @@ export default function NewRental() {
 
   const props = useMemo(() => state.properties.filter((p) => p.verified && (p.name + p.address).toLowerCase().includes(q.toLowerCase())), [state.properties, q])
   const prop = state.properties.find((p) => p.id === propertyId)
+  // Datang dari halaman detail kos dengan kamar yang sudah dipilih: tampilkan kamar itu saja,
+  // tanpa daftar semua kos. Untuk ganti kamar, pengguna kembali ke halaman detail kos.
+  const locked = !!preRoom && mode === 'listing' && propertyId === preProp!.id && roomId === preRoom.id
+  const lockedOwner = locked ? state.users.find((u) => u.id === preProp!.ownerId) : undefined
 
   if (id && !editing) return <NotFound inApp />
   if (me!.role !== 'mahasiswa') return <Alert tone="warning" title="Khusus mahasiswa">Ganti peran ke Mahasiswa untuk mengajukan sewa.</Alert>
@@ -116,7 +120,7 @@ export default function NewRental() {
     <div>
       <PageHeader
         back={
-          <Link to={editing ? `/app/sewa/${editing.id}` : '/app/sewa'} className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-fjord">
+          <Link to={editing ? `/app/sewa/${editing.id}` : preRoom ? `/kos/${preProp!.id}?kamar=${preRoom.id}` : '/app/sewa'} className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-fjord">
             <ArrowLeft className="h-4 w-4" /> Kembali
           </Link>
         }
@@ -130,6 +134,38 @@ export default function NewRental() {
       )}
       <form onSubmit={submit} noValidate className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
+          {locked ? (
+            <Card>
+              <CardHeader title="1. Kamar yang diajukan" />
+              <CardBody>
+                <div className="overflow-hidden rounded-xl border border-fjord">
+                  <div className="flex gap-3 p-3">
+                    <Photo src={preProp!.photo} alt={`Foto ${preProp!.name}`} className="h-20 w-24 shrink-0 rounded-lg" />
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 font-semibold">
+                        {preProp!.name} <BadgeCheck className="h-4 w-4 text-success" aria-label="Terverifikasi" />
+                      </p>
+                      <p className="text-xs text-muted">{preProp!.address}, {preProp!.city}</p>
+                      <p className="text-xs text-muted">Pemilik: {lockedOwner?.name}{lockedOwner?.isDemo ? '' : ' (akun non-demo)'}</p>
+                    </div>
+                  </div>
+                  <div className="border-t border-line bg-fjord-light p-3 text-sm">
+                    <span className="flex justify-between font-semibold">
+                      {preRoom!.name}
+                      <span>
+                        <Money value={preRoom!.price} />
+                        <span className="font-normal text-muted">/bulan</span>
+                      </span>
+                    </span>
+                    <span className="block text-xs text-muted">{preRoom!.facilities.join(' · ')}</span>
+                  </div>
+                </div>
+                <Link to={`/kos/${preProp!.id}?kamar=${preRoom!.id}`} className="mt-3 inline-flex text-sm font-semibold text-fjord hover:underline">
+                  Ganti kamar
+                </Link>
+              </CardBody>
+            </Card>
+          ) : (
           <Card>
             <CardHeader title="1. Pilih kos" />
             <CardBody className="space-y-4">
@@ -213,6 +249,7 @@ export default function NewRental() {
               )}
             </CardBody>
           </Card>
+          )}
 
           <Card>
             <CardHeader title="2. Detail sewa" />
