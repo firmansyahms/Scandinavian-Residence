@@ -35,10 +35,11 @@ function navFor(role: Role): NavItem[] {
 }
 
 export function RoleSwitcher({ className }: { className?: string }) {
-  const { me, act } = useStore()
+  const { me, act, state } = useStore()
   const nav = useNavigate()
   const toast = useToast()
-  if (!me) return null
+  // Hanya akun demo yang bisa berpindah peran.
+  if (!me || !state.session.demoMode) return null
   const roles: Role[] = ['mahasiswa', 'pemilik', 'mediasi']
   return (
     <div className={cn('flex items-center gap-2', className)}>
@@ -131,7 +132,8 @@ function Notifications() {
 }
 
 export default function AppShell() {
-  const { me, act, reset } = useStore()
+  const { me, act, reset, state } = useStore()
+  const demoMode = !!state.session.demoMode
   const nav = useNavigate()
   const toast = useToast()
   const loc = useLocation()
@@ -171,9 +173,11 @@ export default function AppShell() {
           ))}
         </nav>
         <div className="space-y-1 border-t border-line p-3">
-          <button onClick={() => setScenarioOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-bg hover:text-ink">
-            <BookOpenCheck className="h-5 w-5" /> Skenario Demo
-          </button>
+          {demoMode && (
+            <button onClick={() => setScenarioOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-bg hover:text-ink">
+              <BookOpenCheck className="h-5 w-5" /> Skenario Demo
+            </button>
+          )}
           <button onClick={() => setResetOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-bg hover:text-ink">
             <RotateCcw className="h-5 w-5" /> Reset data demo
           </button>
@@ -192,9 +196,11 @@ export default function AppShell() {
             </Link>
             <RoleSwitcher className="hidden md:flex" />
             <div className="flex items-center gap-1">
-              <Button size="sm" variant="ghost" className="hidden sm:inline-flex lg:hidden" onClick={() => setScenarioOpen(true)}>
-                <BookOpenCheck className="h-4 w-4" /> Skenario
-              </Button>
+              {demoMode && (
+                <Button size="sm" variant="ghost" className="hidden sm:inline-flex lg:hidden" onClick={() => setScenarioOpen(true)}>
+                  <BookOpenCheck className="h-4 w-4" /> Skenario
+                </Button>
+              )}
               <ThemeToggle />
               <Notifications />
               <div className="ml-1 hidden items-center gap-2 sm:flex">
@@ -208,9 +214,11 @@ export default function AppShell() {
               </div>
             </div>
           </div>
-          <div className="border-t border-line px-4 py-2 md:hidden">
-            <RoleSwitcher className="justify-center" />
-          </div>
+          {demoMode && (
+            <div className="border-t border-line px-4 py-2 md:hidden">
+              <RoleSwitcher className="justify-center" />
+            </div>
+          )}
         </header>
 
         <main id="konten" className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-16">
@@ -257,9 +265,11 @@ export default function AppShell() {
                     <i.icon className="h-5 w-5 text-fjord" /> {i.label}
                   </NavLink>
                 ))}
-              <button onClick={() => { setMoreOpen(false); setScenarioOpen(true) }} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium hover:bg-bg">
-                <BookOpenCheck className="h-5 w-5 text-fjord" /> Skenario Demo
-              </button>
+              {demoMode && (
+                <button onClick={() => { setMoreOpen(false); setScenarioOpen(true) }} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium hover:bg-bg">
+                  <BookOpenCheck className="h-5 w-5 text-fjord" /> Skenario Demo
+                </button>
+              )}
               <button onClick={() => { setMoreOpen(false); setResetOpen(true) }} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium hover:bg-bg">
                 <RotateCcw className="h-5 w-5 text-fjord" /> Reset data demo
               </button>

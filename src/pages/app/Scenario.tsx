@@ -5,6 +5,7 @@ import { useStore } from '@/store/store'
 import { switchRole } from '@/store/actions'
 import type { Role } from '@/store/types'
 import { cn } from '@/lib/utils'
+import { DEMO_ACCOUNT } from '@/config/app'
 
 interface Step {
   role: Role | 'tamu'
@@ -75,6 +76,16 @@ export function ScenarioSteps({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 export default function Scenario() {
+  const { state } = useStore()
+  if (!state.session.demoMode)
+    return (
+      <div className="mx-auto max-w-3xl">
+        <PageHeader title="Skenario Demo" />
+        <Alert tone="info" title="Khusus akun demo">
+          Skenario berpindah peran hanya tersedia saat masuk dengan akun demo ({DEMO_ACCOUNT.email}).
+        </Alert>
+      </div>
+    )
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title="Skenario Demo" description="Alur lengkap dari pengajuan sewa sampai deposit kembali, dengan berpindah peran." />

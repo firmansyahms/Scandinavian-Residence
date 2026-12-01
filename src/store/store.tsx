@@ -71,7 +71,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const reset = useCallback(() => {
     const keepSession = ref.current.session.userId
     const seed = createSeed()
-    if (keepSession && seed.users.some((u) => u.id === keepSession)) seed.session.userId = keepSession
+    if (keepSession && seed.users.some((u) => u.id === keepSession)) {
+      seed.session.userId = keepSession
+      seed.session.demoMode = ref.current.session.demoMode
+    }
     ref.current = seed
     setState(seed)
   }, [])

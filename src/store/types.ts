@@ -269,6 +269,6 @@ export interface DemoState {
   notifications: Notification[]
   /** Opsional agar data lama di localStorage tetap terbaca. */
   csChats?: CsChat[]
-  session: { userId: string | null; activeByRole: Record<Role, string | null>; pendingOtp?: boolean }
+  session: { userId: string | null; activeByRole: Record<Role, string | null>; pendingOtp?: boolean; /** Masuk dengan akun demo: boleh ganti peran */ demoMode?: boolean }
   counters: { tx: number; ticket: number; rental: number }
 }

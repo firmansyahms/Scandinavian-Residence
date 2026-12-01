@@ -1,5 +1,5 @@
 import { FEES, initialPaymentBreakdown, ownerNet } from '@/config/fees'
-import { PARTNER_BANK, SLA } from '@/config/app'
+import { PARTNER_BANK, SLA, DEMO_ACCOUNT } from '@/config/app'
 import { rupiah } from '@/lib/format'
 import { addDays, addMonths, uid } from '@/lib/utils'
 import { PHOTOS } from '@/lib/images'
@@ -56,6 +56,7 @@ export function registerUser(s: DemoState, data: { role: Role; name: string; ema
   }
   s.users.push(user)
   s.session.userId = id
+  s.session.demoMode = false
   s.session.activeByRole[data.role] = id
   return id
 }
@@ -69,6 +70,13 @@ export function loginAs(s: DemoState, userId: string) {
   u.loginHistory.unshift({ at: now(), device: browserLabel(), method: 'Demo cepat' })
 }
 
+/** Email/nomor HP akun demo (bisa ganti peran)? */
+export function isDemoAccount(identifier: string) {
+  const id = identifier.trim().toLowerCase()
+  const digits = id.replace(/\D/g, '').replace(/^62/, '0')
+  return id === DEMO_ACCOUNT.email || (digits.length >= 10 && digits === DEMO_ACCOUNT.phone)
+}
+
 /** Cari akun dari email atau nomor HP. */
 export function findAccount(s: DemoState, identifier: string) {
   const id = identifier.trim().toLowerCase()
@@ -77,22 +85,25 @@ export function findAccount(s: DemoState, identifier: string) {
 }
 
 /** Mulai login akun yang sudah ada: wajib verifikasi OTP dulu. */
-export function startLogin(s: DemoState, userId: string) {
+export function startLogin(s: DemoState, userId: string, demo = false) {
   const u = getUser(s, userId)
   if (!u) return
+  s.session.demoMode = demo
   s.session.userId = u.id
   s.session.activeByRole[u.role] = u.id
   s.session.pendingOtp = u.otpVerified
 }
 
+/** Ganti peran: hanya untuk akun demo. Akun biasa tetap di perannya sendiri. */
 export function switchRole(s: DemoState, role: Role) {
-  const fallback = { mahasiswa: 'u-rina', pemilik: 'u-sari', mediasi: 'u-mediasi' }[role]
-  const id = s.session.activeByRole[role] ?? fallback
-  s.session.userId = getUser(s, id) ? id : fallback
+  if (!s.session.demoMode) return
+  const id = DEMO_ACCOUNT.usersByRole[role]
+  if (getUser(s, id)) s.session.userId = id
 }
 
 export function logout(s: DemoState) {
   s.session.userId = null
+  s.session.demoMode = false
   s.session.pendingOtp = false
 }
 
