@@ -1,3 +1,4 @@
+import type { Voucher } from '@/config/promos'
 import { FEES, initialPaymentBreakdown, ownerNet } from '@/config/fees'
 import { PARTNER_BANK, SLA, DEMO_ACCOUNT, DEMO_PIN } from '@/config/app'
 import { rupiah } from '@/lib/format'
@@ -196,6 +197,40 @@ export function savePin(s: DemoState, userId: string, pin: string) {
   const u = getUser(s, userId)!
   u.pin = pin
   u.pinDone = true
+}
+
+// ---------------- Promo (Tim Perusahaan) ----------------
+
+function isCompany(s: DemoState, staffId: string) {
+  return getUser(s, staffId)?.role === 'perusahaan'
+}
+
+/** Tambah kode promo baru. Mahasiswa mendapat notifikasi. */
+export function addVoucher(s: DemoState, staffId: string, v: Voucher) {
+  if (!isCompany(s, staffId)) return
+  const list = s.vouchers ?? []
+  if (list.some((x) => x.code === v.code)) return
+  s.vouchers = [{ ...v, active: true, createdAt: now() }, ...list]
+  for (const u of s.users.filter((x) => x.role === 'mahasiswa' && !x.deletedAt)) notify(s, u.id, `Promo baru: ${v.title}. Pakai kode ${v.code}.`, '/kos')
+}
+
+export function setVoucherActive(s: DemoState, staffId: string, code: string, active: boolean) {
+  if (!isCompany(s, staffId)) return
+  const v = s.vouchers?.find((x) => x.code === code)
+  if (v) v.active = active
+}
+
+export function deleteVoucher(s: DemoState, staffId: string, code: string) {
+  if (!isCompany(s, staffId)) return
+  s.vouchers = (s.vouchers ?? []).filter((x) => x.code !== code)
+}
+
+/** Klaim voucher untuk akun ini (disimpan per akun, bukan per browser). */
+export function claimVoucher(s: DemoState, userId: string, code: string) {
+  const u = getUser(s, userId)
+  if (!u) return
+  const list = u.claimedVouchers ?? []
+  if (!list.includes(code)) u.claimedVouchers = [...list, code]
 }
 
 /** Simpan jawaban "Kenali kamu". null = dilewati. */

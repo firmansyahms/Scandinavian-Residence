@@ -1,3 +1,4 @@
+import { VOUCHERS } from '@/config/promos'
 import { FEES, initialPaymentBreakdown, ownerNet } from '@/config/fees'
 import { PARTNER_BANK, DEMO_PIN, SLA } from '@/config/app'
 import { PHOTOS, samplePhoto } from '@/lib/images'
@@ -171,6 +172,7 @@ export function createSeed(): DemoState {
 
   return {
     version: 1,
+    vouchers: VOUCHERS.map((v) => ({ ...v, rule: { ...v.rule } })),
     users,
     properties,
     rentals: [rentalNew, rentalActive, rentalDone],

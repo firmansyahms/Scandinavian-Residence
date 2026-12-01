@@ -12,9 +12,10 @@ import { POPULAR, placeById } from '@/config/locations'
 import { Photo, Reveal, useToast } from '@/components/common'
 import { SiteFooter, SiteHeader } from '../Landing'
 import { useStore } from '@/store/store'
+import { claimVoucher } from '@/store/actions'
 import { isRoomTaken } from '@/store/derive'
 import type { Property } from '@/store/types'
-import { CLAIM_KEY, FLASH_SALE, VOUCHERS, discounted, flashSaleEnd, readClaimed, type Voucher } from '@/config/promos'
+import { FLASH_SALE, VOUCHERS, discounted, flashSaleEnd, voucherStatus, type Voucher } from '@/config/promos'
 import { rupiah } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -342,7 +343,11 @@ const TICKET_TONE: Record<Voucher['tone'], string> = {
 
 function Vouchers() {
   const toast = useToast()
-  const [claimed, setClaimed] = useState<string[]>(readClaimed)
+  const { me, act, state } = useStore()
+  // Promo dikelola Tim Perusahaan: tampilkan yang aktif & belum berakhir
+  const vouchers = (state.vouchers ?? VOUCHERS).filter((v) => voucherStatus(v) === 'aktif')
+  // Klaim disimpan per akun: tiap akun punya daftar voucher sendiri
+  const claimed = me?.claimedVouchers ?? []
 
   const claim = async (v: Voucher) => {
     try {
@@ -350,14 +355,9 @@ function Vouchers() {
     } catch {
       /* clipboard diblokir: abaikan */
     }
+    if (!me) return toast(`Kode ${v.code} disalin. Masuk supaya voucher tersimpan di akunmu.`)
     if (!claimed.includes(v.code)) {
-      const next = [...claimed, v.code]
-      setClaimed(next)
-      try {
-        localStorage.setItem(CLAIM_KEY, JSON.stringify(next))
-      } catch {
-        /* abaikan */
-      }
+      act((s) => claimVoucher(s, me.id, v.code))
       toast(`Voucher ${v.code} diklaim & kodenya disalin.`)
     } else {
       toast(`Kode ${v.code} disalin.`)
@@ -368,7 +368,7 @@ function Vouchers() {
     <section aria-labelledby="voucher-title" className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
       <SectionTitle icon={Ticket} eyebrow="Tiket promo" title="Klaim voucher, hemat lebih banyak" />
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-        {VOUCHERS.map((v, i) => {
+        {vouchers.map((v, i) => {
           const done = claimed.includes(v.code)
           return (
             <Reveal as="li" key={v.code} delay={(i % 2) * 90}>

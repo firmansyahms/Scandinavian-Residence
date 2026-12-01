@@ -1,3 +1,4 @@
+import type { Voucher } from '@/config/promos'
 export type Role = 'mahasiswa' | 'pemilik' | 'mediasi' | 'perusahaan'
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -55,6 +56,8 @@ export interface User {
   lastSeenAt?: string
   /** Profil konsumen "Kenali kamu" (opsional). answers: id pertanyaan -> kunci pilihan (A/B/...) atau id kampus */
   preferences?: { answers: Record<string, string[]>; savedAt: string; skipped?: boolean }
+  /** Kode voucher yang sudah diklaim akun ini */
+  claimedVouchers?: string[]
 }
 
 /** Permintaan hak subjek data (UU PDP). Permintaan hapus diproses Tim Perusahaan. */
@@ -288,6 +291,8 @@ export interface DemoState {
   notifications: Notification[]
   /** Opsional agar data lama di localStorage tetap terbaca. */
   csChats?: CsChat[]
+  /** Kode promo yang dikelola Tim Perusahaan */
+  vouchers?: Voucher[]
   session: { userId: string | null; activeByRole: Record<Role, string | null>; pendingOtp?: boolean; /** Masuk dengan akun demo: boleh ganti peran */ demoMode?: boolean }
   counters: { tx: number; ticket: number; rental: number }
 }

@@ -42,6 +42,33 @@ export interface Voucher {
   minRent?: number
   verifiedOnly?: boolean
   tone: 'fjord' | 'wood' | 'sage' | 'danger'
+  /** false = dinonaktifkan Tim Perusahaan (tidak tampil & tidak bisa dipakai) */
+  active?: boolean
+  createdAt?: string
+}
+
+export type VoucherStatus = 'aktif' | 'nonaktif' | 'berakhir'
+
+/** Status voucher saat ini. */
+export function voucherStatus(v: Voucher, now = new Date()): VoucherStatus {
+  if (v.active === false) return 'nonaktif'
+  if (now > new Date(`${v.expires}T23:59:59`)) return 'berakhir'
+  return 'aktif'
+}
+
+const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+/** "2026-12-31" -> "31 Des 2026" */
+export function shortDate(iso: string) {
+  const [y, m, d] = iso.split('-').map(Number)
+  return `${d} ${BULAN[m - 1]} ${y}`
+}
+
+/** Label nilai di tiket: "10%", "Rp50rb", "Rp25rb". */
+export function voucherValueLabel(rule: VoucherRule, protectionFee: number) {
+  const rb = (n: number) => (n >= 1_000_000 ? `Rp${(n / 1_000_000).toLocaleString('id-ID')}jt` : `Rp${Math.round(n / 1000)}rb`)
+  if (rule.kind === 'pct') return `${rule.pct}%`
+  if (rule.kind === 'flat') return rb(rule.amount)
+  return rb(protectionFee)
 }
 
 export const VOUCHERS: Voucher[] = [
@@ -76,9 +103,9 @@ export function flashDiscount(propertyId: string | undefined, roomId: string | u
   return { label: `Flash sale −${f.pct}%`, amount: rent - discounted(rent, f.pct) }
 }
 
-export function findVoucher(code: string) {
+export function findVoucher(code: string, list: Voucher[] = VOUCHERS) {
   const c = code.trim().toUpperCase()
-  return VOUCHERS.find((v) => v.code === c)
+  return list.find((v) => v.code === c)
 }
 
 export interface PromoContext {
@@ -94,6 +121,7 @@ export interface PromoContext {
 /** Alasan voucher tidak bisa dipakai, atau undefined jika memenuhi syarat. */
 export function voucherError(v: Voucher, ctx: PromoContext): string | undefined {
   const today = ctx.now ?? new Date()
+  if (v.active === false) return `Voucher ${v.code} sedang tidak aktif.`
   if (today > new Date(`${v.expires}T23:59:59`)) return `Voucher ${v.code} sudah berakhir (${v.validUntil}).`
   if (v.verifiedOnly && !ctx.verified) return `Voucher ${v.code} hanya untuk kos terverifikasi.`
   if (v.minMonths && ctx.months < v.minMonths) return `Voucher ${v.code} butuh lama sewa minimal ${v.minMonths} bulan.`
@@ -105,7 +133,8 @@ export function voucherError(v: Voucher, ctx: PromoContext): string | undefined 
  * Semua potongan untuk pembayaran awal: flash sale (otomatis) + satu voucher.
  * Total potongan tidak pernah melebihi sewa bulan pertama + biaya perlindungan.
  */
-export function computeDiscounts(ctx: PromoContext, voucherCode?: string): { discounts: Discount[]; voucherError?: string } {
+/** `list` = daftar voucher yang dikelola Tim Perusahaan (state.vouchers). */
+export function computeDiscounts(ctx: PromoContext, voucherCode?: string, list: Voucher[] = VOUCHERS): { discounts: Discount[]; voucherError?: string } {
   const discounts: Discount[] = []
   const flash = flashDiscount(ctx.propertyId, ctx.roomId, ctx.rent)
   if (flash) discounts.push(flash)
@@ -113,7 +142,7 @@ export function computeDiscounts(ctx: PromoContext, voucherCode?: string): { dis
 
   let error: string | undefined
   if (voucherCode) {
-    const v = findVoucher(voucherCode)
+    const v = findVoucher(voucherCode, list)
     error = v ? voucherError(v, ctx) : `Kode voucher "${voucherCode}" tidak ditemukan.`
     if (v && !error) {
       const amount =
@@ -126,13 +155,5 @@ export function computeDiscounts(ctx: PromoContext, voucherCode?: string): { dis
   return { discounts, voucherError: error }
 }
 
-// Voucher yang sudah diklaim pengguna di halaman Cari Kos (disimpan per browser).
-export const CLAIM_KEY = 'sr:voucher-claimed'
-export function readClaimed(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(CLAIM_KEY) ?? '[]')
-    return Array.isArray(v) ? v : []
-  } catch {
-    return []
-  }
-}
+/** Kunci lama: klaim voucher dulu disimpan per browser. Sekarang per akun (User.claimedVouchers). */
+export const LEGACY_CLAIM_KEY = 'sr:voucher-claimed'

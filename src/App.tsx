@@ -37,6 +37,7 @@ import DisputeDetail from './pages/app/DisputeDetail'
 import Scenario from './pages/app/Scenario'
 import CsChatPage from './pages/app/CsChat'
 import { DataRequestsPage, UsersPage } from './pages/app/Company'
+import PromosPage from './pages/app/Promos'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { me, state } = useStore()
@@ -110,6 +111,7 @@ export default function App() {
           <Route path="skenario" element={<Scenario />} />
           <Route path="permintaan-data" element={<DataRequestsPage />} />
           <Route path="pengguna" element={<UsersPage />} />
+          <Route path="promo" element={<PromosPage />} />
           <Route path="*" element={<NotFound inApp />} />
         </Route>
         <Route path="*" element={<NotFound />} />

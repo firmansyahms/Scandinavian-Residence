@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { STORAGE_KEY } from '@/config/app'
+import { LEGACY_CLAIM_KEY } from '@/config/promos'
 import { createSeed } from './seed'
 import { buildProperties } from './seedProperties'
 import type { DemoState, User } from './types'
@@ -36,12 +37,20 @@ function syncProperties(s: DemoState): DemoState {
 /** Data lama di localStorage: tambahkan akun contoh baru dari seed tanpa mengubah akun yang ada. */
 function syncUsers(s: DemoState): DemoState {
   for (const u of createSeed().users) if (!s.users.some((x) => x.id === u.id)) s.users.push(u)
+  // Promo kini dikelola Tim Perusahaan di state; data lama belum punya daftarnya
+  if (!s.vouchers) s.vouchers = createSeed().vouchers
   // Petugas contoh dulu bernama "Dimas", bentrok dengan mahasiswa Dimas Pratama: ganti di data lama.
   for (const c of s.complaints ?? []) for (const m of c.messages) if (m.name === 'Petugas Layanan (Dimas)') m.name = 'Petugas Layanan (Bayu)'
   return s
 }
 
 function load(): DemoState {
+  // Klaim voucher lama tersimpan per browser (ikut terlihat di semua akun). Sekarang per akun: hapus yang lama.
+  try {
+    localStorage.removeItem(LEGACY_CLAIM_KEY)
+  } catch {
+    /* abaikan */
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {

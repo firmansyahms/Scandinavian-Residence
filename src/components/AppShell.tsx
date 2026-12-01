@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookOpenCheck, Check, ChevronDown, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, Plus, MessagesSquare, RotateCcw, ShieldCheck, UserRound, Users, Wallet, X } from 'lucide-react'
+import { Bell, BookOpenCheck, Check, ChevronDown, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, Plus, MessagesSquare, RotateCcw, ShieldCheck, Ticket, UserRound, Users, Wallet, X } from 'lucide-react'
 import { Logo } from './common'
 import { ThemeToggle } from '@/lib/theme'
 import { Button, Dialog, Field, Input } from './ui'
@@ -67,6 +67,7 @@ function navFor(role: Role): NavItem[] {
       { to: '/app', label: 'Dashboard', short: 'Beranda', icon: LayoutDashboard, end: true },
       { to: '/app/permintaan-data', label: 'Permintaan Data', short: 'Data', icon: ShieldCheck },
       { to: '/app/pengguna', label: 'Pengguna', short: 'Pengguna', icon: Users },
+      { to: '/app/promo', label: 'Promo', short: 'Promo', icon: Ticket },
       { to: '/app/profil', label: 'Profil & Privasi', short: 'Profil', icon: UserRound },
     ]
   const base: NavItem[] = [

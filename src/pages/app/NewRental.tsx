@@ -10,7 +10,7 @@ import { DEFAULT_RULES } from '@/store/seed'
 import { FEES, initialPaymentBreakdown } from '@/config/fees'
 import { addDays, dateInputValue, isValidPhone, cn } from '@/lib/utils'
 import { rupiah } from '@/lib/format'
-import { computeDiscounts, discounted, flashFor, readClaimed } from '@/config/promos'
+import { computeDiscounts, discounted, flashFor } from '@/config/promos'
 import NotFound from '../NotFound'
 
 export default function NewRental() {
@@ -46,7 +46,7 @@ export default function NewRental() {
   const [voucherCode, setVoucherCode] = useState(editing?.voucherCode ?? '')
   const [voucherInput, setVoucherInput] = useState('')
   const [voucherErr, setVoucherErr] = useState<string>()
-  const [claimed] = useState(readClaimed)
+  const claimed = me?.claimedVouchers ?? []
 
   const props = useMemo(() => state.properties.filter((p) => p.verified && (p.name + p.address).toLowerCase().includes(q.toLowerCase())), [state.properties, q])
   const prop = state.properties.find((p) => p.id === propertyId)
@@ -79,14 +79,14 @@ export default function NewRental() {
     propertyId: mode === 'listing' ? propertyId : undefined,
     roomId: mode === 'listing' ? roomId : undefined,
   }
-  const promo = computeDiscounts(promoCtx, voucherCode || undefined)
+  const promo = computeDiscounts(promoCtx, voucherCode || undefined, state.vouchers)
   const preview = initialPaymentBreakdown(rentN || 0, depN || 0, promo.discounts)
   const flashSel = mode === 'listing' ? flashFor(propertyId, roomId) : undefined
 
   const applyVoucher = (raw: string) => {
     const code = raw.trim().toUpperCase()
     if (!code) return setVoucherErr('Isi kode voucher dulu.')
-    const { voucherError } = computeDiscounts(promoCtx, code)
+    const { voucherError } = computeDiscounts(promoCtx, code, state.vouchers)
     if (voucherError) return setVoucherErr(voucherError)
     setVoucherCode(code)
     setVoucherInput('')
