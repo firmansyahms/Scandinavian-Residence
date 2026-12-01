@@ -65,7 +65,7 @@ type ViewTransitionDoc = Document & { startViewTransition?: (cb: () => void) => 
 /**
  * Tombol ganti tema dengan animasi lingkaran yang membesar dari posisi tombol
  * (diadaptasi dari Magic UI AnimatedThemeToggler, memakai View Transitions API).
- * Browser tanpa dukungan View Transitions / pengguna dengan "reduce motion" tetap mendapat transisi warna biasa.
+ * Browser tanpa dukungan View Transitions tetap mendapat transisi warna biasa.
  */
 export function ThemeToggle({ className, withLabel, duration = 450 }: { className?: string; withLabel?: boolean; duration?: number }) {
   const { theme, setTheme, toggle } = useTheme()
@@ -75,8 +75,8 @@ export function ThemeToggle({ className, withLabel, duration = 450 }: { classNam
 
   const onClick = useCallback(async () => {
     const doc = document as ViewTransitionDoc
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (!ref.current || !doc.startViewTransition || reduce) return toggle()
+    // Sama seperti Magic UI: animasi lingkaran tetap jalan walau "efek animasi" OS dimatikan.
+    if (!ref.current || !doc.startViewTransition) return toggle()
 
     const next: Theme = dark ? 'light' : 'dark'
     const transition = doc.startViewTransition(() => {
