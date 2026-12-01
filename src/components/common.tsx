@@ -133,8 +133,6 @@ export function DisclaimerPopup() {
           aria-hidden
         />
       </div>
-      {/* Ekor yang menunjuk ke tombol Beri Masukan */}
-      <span className="absolute -bottom-1.5 right-10 hidden h-3 w-3 rotate-45 border-b border-r border-wood/40 bg-card lg:block" aria-hidden />
     </div>
   )
 }
