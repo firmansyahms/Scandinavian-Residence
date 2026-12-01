@@ -108,7 +108,7 @@ export default function RentalDetail() {
           </Card>
         </div>
 
-        <div className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+        <div className="space-y-6 lg:self-start">
           <Card>
             <CardHeader icon={<ShieldCheck className="h-5 w-5" />} title="Posisi dana" />
             <CardBody>
