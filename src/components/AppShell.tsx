@@ -6,8 +6,10 @@ import { ThemeToggle } from '@/lib/theme'
 import { Button, Dialog, Field, Input } from './ui'
 import { useToast } from './common'
 import { useStore } from '@/store/store'
-import { createDemoAccount, findAccount, isDemoAccount, logout, markAllRead, switchAccount, switchableAccounts, switchRole } from '@/store/actions'
-import { ROLE_LABEL, type Role } from '@/store/types'
+import { createDemoAccount, findAccount, isDemoAccount, logout, pendingDataRequests, markAllRead, switchAccount, switchableAccounts, switchRole } from '@/store/actions'
+import { ROLE_LABEL, type DemoState, type Role, type User } from '@/store/types'
+import { billStatus } from '@/store/derive'
+import { nextAction, visibleRentals } from '@/pages/app/helpers'
 import { tanggalWaktu } from '@/lib/format'
 import { cn, isValidPhone } from '@/lib/utils'
 import { ScenarioSteps } from '@/pages/app/Scenario'
@@ -18,6 +20,44 @@ interface NavItem {
   short: string
   icon: typeof Home
   end?: boolean
+}
+
+/**
+ * Angka di menu samping: hal yang menunggu tindakan pengguna di halaman itu.
+ * Kunci = alamat menu (mis. '/app/permintaan-data').
+ */
+function navBadges(state: DemoState, me: User): Record<string, number> {
+  const b: Record<string, number> = {}
+  const add = (to: string, n: number) => {
+    if (n > 0) b[to] = n
+  }
+  const chats = state.csChats ?? []
+  if (me.role === 'perusahaan') {
+    add('/app/permintaan-data', pendingDataRequests(state).length)
+    return b
+  }
+  if (me.role === 'mediasi') {
+    add('/app/sengketa', state.rentals.filter((r) => r.status === 'keberatan').length)
+    add('/app/chat-cs', chats.reduce((sum, c) => sum + (c.unreadByCs || 0), 0))
+    return b
+  }
+  const mine = visibleRentals(state.rentals, me.id, me.role)
+  // "Ajukan check-out" pada sewa aktif bukan hal mendesak, jadi tidak dihitung
+  add('/app/sewa', mine.filter((r) => r.status !== 'sewa_aktif' && nextAction(r, me.role)).length)
+  if (me.role === 'mahasiswa') {
+    add('/app/pembayaran', mine.filter((r) => r.status === 'sewa_aktif').flatMap((r) => r.bills).filter((x) => ['belum', 'terlambat'].includes(billStatus(x))).length)
+  }
+  add('/app/chat-cs', chats.find((c) => c.userId === me.id)?.unreadByUser ?? 0)
+  return b
+}
+
+function CountBadge({ n, className }: { n?: number; className?: string }) {
+  if (!n) return null
+  return (
+    <span className={cn('inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-[11px] font-bold leading-none text-onaccent', className)} aria-label={`${n} menunggu`}>
+      {n > 99 ? '99+' : n}
+    </span>
+  )
 }
 
 function navFor(role: Role): NavItem[] {
@@ -181,6 +221,8 @@ function AddAccountDialog({ open, onClose, role }: { open: boolean; onClose: () 
     nav('/app')
   }
   const placeholder = role === 'mahasiswa' ? 'Contoh: Ayu Lestari' : role === 'pemilik' ? 'Contoh: Pak Budi Santoso' : 'Contoh: Tim Mediasi 2'
+  // Contoh email sesuai peran (mahasiswa biasanya memakai email kampus)
+  const emailExample = role === 'mahasiswa' ? 'ayu.lestari@kampus.ac.id' : role === 'pemilik' ? 'budi.santoso@contoh.id' : 'mediasi2@scandinavian-residence.contoh'
   return (
     <Dialog
       open={open}
@@ -207,8 +249,8 @@ function AddAccountDialog({ open, onClose, role }: { open: boolean; onClose: () 
         <Field label="Nama" htmlFor="add-name" error={errors.name || undefined} required>
           <Input id="add-name" value={form.name} invalid={!!errors.name} onChange={(e) => set('name', e.target.value)} placeholder={placeholder} />
         </Field>
-        <Field label="Email" htmlFor="add-email" error={errors.email || undefined} hint="Bisa dipakai untuk masuk sebagai akun biasa." required>
-          <Input id="add-email" type="email" value={form.email} invalid={!!errors.email} onChange={(e) => set('email', e.target.value)} placeholder="nama@contoh.id" />
+        <Field label="Email" htmlFor="add-email" error={errors.email || undefined} hint={<>Bisa dipakai untuk masuk sebagai akun biasa. Contoh: <span className="font-mono text-ink">{emailExample}</span></>} required>
+          <Input id="add-email" type="email" value={form.email} invalid={!!errors.email} onChange={(e) => set('email', e.target.value)} placeholder={emailExample} />
         </Field>
         <Field label="Nomor HP" htmlFor="add-phone" error={errors.phone || undefined} required>
           <Input id="add-phone" type="tel" value={form.phone} invalid={!!errors.phone} onChange={(e) => set('phone', e.target.value)} placeholder="08xxxxxxxxxx" />
@@ -360,8 +402,11 @@ export default function AppShell() {
   const [resetOpen, setResetOpen] = useState(false)
   useEffect(() => setMoreOpen(false), [loc.pathname])
   if (!me) return null
+  const bottomPaths = ['/app', '/app/sewa', '/app/pembayaran', '/app/riwayat', '/app/sengketa', '/app/permintaan-data', '/app/pengguna']
   const items = navFor(me.role)
-  const bottom = items.filter((i) => ['/app', '/app/sewa', '/app/pembayaran', '/app/riwayat', '/app/sengketa', '/app/permintaan-data', '/app/pengguna'].includes(i.to)).slice(0, 4)
+  const badges = navBadges(state, me)
+  const moreBadge = items.filter((i) => !bottomPaths.includes(i.to)).reduce((sum, i) => sum + (badges[i.to] ?? 0), 0)
+  const bottom = items.filter((i) => bottomPaths.includes(i.to)).slice(0, 4)
   const doReset = () => {
     reset()
     setResetOpen(false)
@@ -386,7 +431,8 @@ export default function AppShell() {
           {items.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => cn('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors', isActive ? 'bg-fjord-light text-fjord' : 'text-muted hover:bg-bg hover:text-ink')}>
               <i.icon className="h-5 w-5" aria-hidden />
-              {i.label}
+              <span className="flex-1">{i.label}</span>
+              <CountBadge n={badges[i.to]} />
             </NavLink>
           ))}
         </nav>
@@ -444,14 +490,20 @@ export default function AppShell() {
           {bottom.map((i) => (
             <li key={i.to}>
               <NavLink to={i.to} end={i.end} className={({ isActive }) => cn('flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold', isActive ? 'text-fjord' : 'text-muted')}>
-                <i.icon className="h-5 w-5" aria-hidden />
+                <span className="relative">
+                  <i.icon className="h-5 w-5" aria-hidden />
+                  <CountBadge n={badges[i.to]} className="absolute -right-3 -top-2 h-4 min-w-4 px-1 text-[10px]" />
+                </span>
                 {i.short}
               </NavLink>
             </li>
           ))}
           <li>
             <button onClick={() => setMoreOpen(true)} aria-expanded={moreOpen} className="flex w-full flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold text-muted">
-              <Menu className="h-5 w-5" aria-hidden />
+              <span className="relative">
+                <Menu className="h-5 w-5" aria-hidden />
+                <CountBadge n={moreBadge} className="absolute -right-3 -top-2 h-4 min-w-4 px-1 text-[10px]" />
+              </span>
               Lainnya
             </button>
           </li>
@@ -472,7 +524,8 @@ export default function AppShell() {
                 .filter((i) => !bottom.includes(i))
                 .map((i) => (
                   <NavLink key={i.to} to={i.to} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-bg">
-                    <i.icon className="h-5 w-5 text-fjord" /> {i.label}
+                    <i.icon className="h-5 w-5 text-fjord" /> <span className="flex-1">{i.label}</span>
+                    <CountBadge n={badges[i.to]} />
                   </NavLink>
                 ))}
               {demoMode && (
