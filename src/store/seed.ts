@@ -55,6 +55,7 @@ export function createSeed(): DemoState {
 
   const users: User[] = [
     demoUser({ id: 'u-rina', role: 'mahasiswa', name: 'Rina Aulia', email: 'rina.aulia@contoh.ac.id', phone: '081234567890', nik: '1234567890125678', campus: 'Universitas Nusantara Raya (fiktif)' }, now),
+    demoUser({ id: 'u-dimas', role: 'mahasiswa', name: 'Dimas Pratama', email: 'dimas.pratama@contoh.ac.id', phone: '081277778888', nik: '3374055566667777', campus: 'Universitas Nusantara Raya (fiktif)' }, now),
     demoUser({ id: 'u-sari', role: 'pemilik', name: 'Ibu Sari Wulandari', email: 'sari.wulandari@contoh.id', phone: '081298765432', nik: '3374012345671234', payoutAccount: `${PARTNER_BANK} ****1234` }, now),
     demoUser({ id: 'u-mediasi', role: 'mediasi', name: 'Tim Mediasi', email: 'mediasi@scandinavian-residence.contoh', phone: '081200000001', nik: '3374999988887777' }, now),
     demoUser({ id: 'u-hendra', role: 'pemilik', name: 'Pak Hendra Saputra', email: 'hendra@contoh.id', phone: '081311112222', nik: '3374111122223333', payoutAccount: `${PARTNER_BANK} ****8821`, isDemo: false }, now),

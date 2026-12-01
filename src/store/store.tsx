@@ -33,12 +33,18 @@ function syncProperties(s: DemoState): DemoState {
   return s
 }
 
+/** Data lama di localStorage: tambahkan akun contoh baru dari seed tanpa mengubah akun yang ada. */
+function syncUsers(s: DemoState): DemoState {
+  for (const u of createSeed().users) if (!s.users.some((x) => x.id === u.id)) s.users.push(u)
+  return s
+}
+
 function load(): DemoState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as DemoState
-      if (parsed && parsed.version === 1 && Array.isArray(parsed.users)) return syncProperties(parsed)
+      if (parsed && parsed.version === 1 && Array.isArray(parsed.users)) return syncUsers(syncProperties(parsed))
     }
   } catch {
     /* data rusak → pakai seed */

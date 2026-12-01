@@ -89,16 +89,38 @@ export function startLogin(s: DemoState, userId: string, demo = false) {
   const u = getUser(s, userId)
   if (!u) return
   s.session.demoMode = demo
+  // Akun demo: mulai dari akun contoh bawaan untuk tiap peran.
+  if (demo) s.session.activeByRole = { ...DEMO_ACCOUNT.usersByRole }
   s.session.userId = u.id
   s.session.activeByRole[u.role] = u.id
   s.session.pendingOtp = u.otpVerified
 }
 
-/** Ganti peran: hanya untuk akun demo. Akun biasa tetap di perannya sendiri. */
+/** Akun yang sudah selesai onboarding (OTP, persetujuan, e-KYC, PIN) dan bisa langsung dipakai. */
+export function isReadyAccount(u: User) {
+  return u.otpVerified && u.consentDone && u.kycDone && u.pinDone
+}
+
+/** Akun yang bisa dipilih saat ganti akun dengan peran tertentu (akun demo saja). */
+export function switchableAccounts(s: DemoState, role: Role) {
+  return s.users.filter((u) => u.role === role && isReadyAccount(u))
+}
+
+/** Ganti peran: hanya untuk akun demo. Memakai akun terakhir yang dipilih untuk peran itu. */
 export function switchRole(s: DemoState, role: Role) {
   if (!s.session.demoMode) return
-  const id = DEMO_ACCOUNT.usersByRole[role]
+  const last = getUser(s, s.session.activeByRole[role] ?? '')
+  const id = last && last.role === role && isReadyAccount(last) ? last.id : DEMO_ACCOUNT.usersByRole[role]
   if (getUser(s, id)) s.session.userId = id
+}
+
+/** Ganti ke akun lain dengan peran yang sama (akun demo saja). */
+export function switchAccount(s: DemoState, userId: string) {
+  if (!s.session.demoMode) return
+  const u = getUser(s, userId)
+  if (!u || !isReadyAccount(u)) return
+  s.session.userId = u.id
+  s.session.activeByRole[u.role] = u.id
 }
 
 export function logout(s: DemoState) {

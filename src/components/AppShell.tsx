@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookOpenCheck, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, MessagesSquare, RotateCcw, UserRound, Wallet, X } from 'lucide-react'
+import { Bell, BookOpenCheck, Check, ChevronDown, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, MessagesSquare, RotateCcw, UserRound, Wallet, X } from 'lucide-react'
 import { Logo } from './common'
 import { ThemeToggle } from '@/lib/theme'
 import { Button, Dialog } from './ui'
 import { useToast } from './common'
 import { useStore } from '@/store/store'
-import { logout, markAllRead, switchRole } from '@/store/actions'
+import { logout, markAllRead, switchAccount, switchableAccounts, switchRole } from '@/store/actions'
 import { ROLE_LABEL, type Role } from '@/store/types'
 import { tanggalWaktu } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -131,6 +131,124 @@ function Notifications() {
   )
 }
 
+function Initial({ name, className }: { name: string; className?: string }) {
+  return (
+    <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-wood-light text-sm font-bold text-wood-ink', className)} aria-hidden>
+      {name.replace(/^(Ibu|Pak|Bu)\s/, '').charAt(0)}
+    </span>
+  )
+}
+
+/** Profil di header: bisa diklik. Akun demo bisa ganti ke akun lain dengan peran yang sama. */
+function AccountMenu({ onLogout }: { onLogout: () => void }) {
+  const { me, state, act } = useStore()
+  const nav = useNavigate()
+  const toast = useToast()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  if (!me) return null
+  const demo = !!state.session.demoMode
+  const accounts = demo ? switchableAccounts(state, me.role) : []
+  const item = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-body hover:bg-bg hover:text-ink'
+
+  return (
+    <div ref={ref} className="relative ml-1 hidden sm:block">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Akun: ${me.name}`}
+        className="flex items-center gap-2 rounded-xl py-1 pl-1 pr-2 transition-colors hover:bg-bg"
+      >
+        <Initial name={me.name} />
+        <span className="hidden text-left leading-tight xl:block">
+          <span className="block text-sm font-semibold">{me.name}</span>
+          <span className="block text-xs text-muted">{ROLE_LABEL[me.role]}</span>
+        </span>
+        <ChevronDown className={cn('h-4 w-4 text-muted transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-72 animate-scale-in rounded-xl border border-line bg-card p-1.5 shadow-xl">
+          <div className="flex items-center gap-3 border-b border-line px-3 pb-3 pt-2">
+            <Initial name={me.name} />
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-sm font-semibold text-ink">{me.name}</p>
+              <p className="truncate text-xs text-muted">{me.email}</p>
+              <p className="mt-0.5 text-xs font-medium text-success">
+                {ROLE_LABEL[me.role]}
+                {demo && ' · akun demo'}
+              </p>
+            </div>
+          </div>
+
+          {accounts.length > 1 && (
+            <div className="border-b border-line py-1.5">
+              <p className="px-3 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">Ganti akun {ROLE_LABEL[me.role]}</p>
+              {accounts.map((u) => {
+                const current = u.id === me.id
+                return (
+                  <button
+                    key={u.id}
+                    role="menuitemradio"
+                    aria-checked={current}
+                    type="button"
+                    disabled={current}
+                    onClick={() => {
+                      act((s) => switchAccount(s, u.id))
+                      setOpen(false)
+                      nav('/app')
+                      toast(`Sekarang memakai akun ${u.name}.`)
+                    }}
+                    className={cn(item, current && 'cursor-default bg-fjord-light/50 hover:bg-fjord-light/50')}
+                  >
+                    <Initial name={u.name} className="h-7 w-7 text-xs" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium text-ink">{u.name}</span>
+                      <span className="block truncate text-xs text-muted">{u.email}</span>
+                    </span>
+                    {current && <Check className="h-4 w-4 shrink-0 text-fjord" aria-label="Akun aktif" />}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          <div className="pt-1.5">
+            <Link role="menuitem" to="/app/profil" className={item} onClick={() => setOpen(false)}>
+              <UserRound className="h-4 w-4" /> Profil & Privasi
+            </Link>
+            <button
+              role="menuitem"
+              type="button"
+              className={cn(item, 'text-danger hover:bg-danger-bg hover:text-danger')}
+              onClick={() => {
+                setOpen(false)
+                onLogout()
+              }}
+            >
+              <LogOut className="h-4 w-4" /> Keluar
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function AppShell() {
   const { me, act, reset, state } = useStore()
   const demoMode = !!state.session.demoMode
@@ -203,15 +321,7 @@ export default function AppShell() {
               )}
               <ThemeToggle />
               <Notifications />
-              <div className="ml-1 hidden items-center gap-2 sm:flex">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-wood-light text-sm font-bold text-wood-ink" aria-hidden>
-                  {me.name.replace(/^(Ibu|Pak|Bu)\s/, '').charAt(0)}
-                </div>
-                <div className="hidden leading-tight xl:block">
-                  <p className="text-sm font-semibold">{me.name}</p>
-                  <p className="text-xs text-muted">{ROLE_LABEL[me.role]}</p>
-                </div>
-              </div>
+              <AccountMenu onLogout={doLogout} />
             </div>
           </div>
           {demoMode && (
