@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookOpenCheck, Check, ChevronDown, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, MessagesSquare, RotateCcw, UserRound, Wallet, X } from 'lucide-react'
+import { Bell, BookOpenCheck, Check, ChevronDown, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, MessagesSquare, RotateCcw, ShieldCheck, UserRound, Users, Wallet, X } from 'lucide-react'
 import { Logo } from './common'
 import { ThemeToggle } from '@/lib/theme'
 import { Button, Dialog } from './ui'
@@ -21,6 +21,14 @@ interface NavItem {
 }
 
 function navFor(role: Role): NavItem[] {
+  // Tim Perusahaan: menu internal saja
+  if (role === 'perusahaan')
+    return [
+      { to: '/app', label: 'Dashboard', short: 'Beranda', icon: LayoutDashboard, end: true },
+      { to: '/app/permintaan-data', label: 'Permintaan Data', short: 'Data', icon: ShieldCheck },
+      { to: '/app/pengguna', label: 'Pengguna', short: 'Pengguna', icon: Users },
+      { to: '/app/profil', label: 'Profil & Privasi', short: 'Profil', icon: UserRound },
+    ]
   const base: NavItem[] = [
     { to: '/app', label: 'Dashboard', short: 'Beranda', icon: LayoutDashboard, end: true },
     { to: '/app/sewa', label: 'Sewa Saya', short: 'Sewa', icon: Home },
@@ -40,7 +48,7 @@ export function RoleSwitcher({ className }: { className?: string }) {
   const toast = useToast()
   // Hanya akun demo yang bisa berpindah peran.
   if (!me || !state.session.demoMode) return null
-  const roles: Role[] = ['mahasiswa', 'pemilik', 'mediasi']
+  const roles: Role[] = ['mahasiswa', 'pemilik', 'mediasi', 'perusahaan']
   return (
     <div className={cn('flex items-center gap-2', className)}>
       <span className="hidden text-xs font-medium text-muted xl:inline">Peran demo:</span>
@@ -187,7 +195,7 @@ function AccountMenu({ onLogout }: { onLogout: () => void }) {
             <Initial name={me.name} />
             <div className="min-w-0 leading-tight">
               <p className="truncate text-sm font-semibold text-ink">{me.name}</p>
-              <p className="truncate text-xs text-muted">{me.email}</p>
+              {me.email && <p className="truncate text-xs text-muted">{me.email}</p>}
               <p className="mt-0.5 text-xs font-medium text-success">
                 {ROLE_LABEL[me.role]}
                 {demo && ' · akun demo'}
@@ -261,7 +269,7 @@ export default function AppShell() {
   useEffect(() => setMoreOpen(false), [loc.pathname])
   if (!me) return null
   const items = navFor(me.role)
-  const bottom = items.filter((i) => ['/app', '/app/sewa', '/app/pembayaran', '/app/riwayat', '/app/sengketa'].includes(i.to)).slice(0, 4)
+  const bottom = items.filter((i) => ['/app', '/app/sewa', '/app/pembayaran', '/app/riwayat', '/app/sengketa', '/app/permintaan-data', '/app/pengguna'].includes(i.to)).slice(0, 4)
   const doReset = () => {
     reset()
     setResetOpen(false)

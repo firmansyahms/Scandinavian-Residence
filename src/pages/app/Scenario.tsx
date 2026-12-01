@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Building2, GraduationCap, Scale, UserPlus } from 'lucide-react'
+import { ArrowRight, Briefcase, Building2, GraduationCap, Scale, UserPlus } from 'lucide-react'
 import { Alert, Card, CardBody, PageHeader } from '@/components/ui'
 import { useStore } from '@/store/store'
 import { switchRole } from '@/store/actions'
@@ -28,6 +28,8 @@ const STEPS: Step[] = [
   { role: 'mediasi', text: 'Tim Mediasi membandingkan bukti dan memutuskan nominal potongan dengan alasan tertulis.', to: '/app/sengketa/r-baru', link: 'Kasus sengketa' },
   { role: 'mahasiswa', text: 'Rina melihat rincian akhir deposit, status “Selesai”, kuitansi, dan riwayat transaksi.', to: '/app/riwayat', link: 'Riwayat' },
   { role: 'mahasiswa', text: 'Coba Pusat Pengaduan dan Profil & Privasi (tarik persetujuan, unduh data).', to: '/app/pengaduan', link: 'Pengaduan' },
+  { role: 'mahasiswa', text: 'Rina menekan “Minta hapus data” di Profil & Privasi.', to: '/app/profil', link: 'Profil & Privasi' },
+  { role: 'perusahaan', text: 'Tim Perusahaan meninjau permintaan, lalu menyetujui (data dianonimkan) atau menolak dengan alasan.', to: '/app/permintaan-data', link: 'Permintaan data' },
 ]
 
 const ROLE_META = {
@@ -35,6 +37,7 @@ const ROLE_META = {
   mahasiswa: { label: 'Mahasiswa', icon: GraduationCap, cls: 'bg-fjord-light text-fjord' },
   pemilik: { label: 'Pemilik Kos', icon: Building2, cls: 'bg-sage-light text-success' },
   mediasi: { label: 'Tim Mediasi', icon: Scale, cls: 'bg-wood-light text-wood-ink' },
+  perusahaan: { label: 'Tim Perusahaan', icon: Briefcase, cls: 'bg-danger-bg text-danger' },
 }
 
 export function ScenarioSteps({ onNavigate }: { onNavigate?: () => void }) {

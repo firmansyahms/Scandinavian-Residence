@@ -177,7 +177,7 @@ function ProfileMenu() {
             <Avatar name={me.name} />
             <div className="min-w-0 leading-tight">
               <p className="truncate text-sm font-semibold text-ink">{me.name}</p>
-              <p className="truncate text-xs text-muted">{me.email}</p>
+              {me.email && <p className="truncate text-xs text-muted">{me.email}</p>}
               <p className="mt-0.5 text-xs font-medium text-success">Masuk sebagai {ROLE_LABEL[me.role]}</p>
             </div>
           </div>
@@ -185,15 +185,20 @@ function ProfileMenu() {
             <Link role="menuitem" to="/app" className={item} onClick={() => setOpen(false)}>
               <LayoutDashboard className="h-4 w-4" /> Buka Dasbor
             </Link>
-            <Link role="menuitem" to="/app/sewa" className={item} onClick={() => setOpen(false)}>
-              <Home className="h-4 w-4" /> Sewa Saya
-            </Link>
-            <Link role="menuitem" to="/app/pengaduan" className={item} onClick={() => setOpen(false)}>
-              <MessageSquareWarning className="h-4 w-4" /> Pengaduan
-            </Link>
-            <Link role="menuitem" to="/app/chat-cs" className={item} onClick={() => setOpen(false)}>
-              <MessagesSquare className="h-4 w-4" /> {me.role === 'mediasi' ? 'Inbox CS' : 'Chat CS'}
-            </Link>
+            {/* Tim Perusahaan tidak punya sewa/pengaduan/chat pribadi */}
+            {me.role !== 'perusahaan' && (
+              <>
+                <Link role="menuitem" to="/app/sewa" className={item} onClick={() => setOpen(false)}>
+                  <Home className="h-4 w-4" /> Sewa Saya
+                </Link>
+                <Link role="menuitem" to="/app/pengaduan" className={item} onClick={() => setOpen(false)}>
+                  <MessageSquareWarning className="h-4 w-4" /> Pengaduan
+                </Link>
+                <Link role="menuitem" to="/app/chat-cs" className={item} onClick={() => setOpen(false)}>
+                  <MessagesSquare className="h-4 w-4" /> {me.role === 'mediasi' ? 'Inbox CS' : 'Chat CS'}
+                </Link>
+              </>
+            )}
             <div className="my-1.5 h-px bg-line" aria-hidden />
             <Link role="menuitem" to="/app/profil" className={item} onClick={() => setOpen(false)}>
               <UserRound className="h-4 w-4" /> Profil & Privasi

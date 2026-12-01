@@ -3,7 +3,7 @@ import { PARTNER_BANK, DEMO_PIN, SLA } from '@/config/app'
 import { PHOTOS, samplePhoto } from '@/lib/images'
 import { addDays, addMonths } from '@/lib/utils'
 import { buildProperties } from './seedProperties'
-import type { Bill, ChecklistItem, Consent, DemoState, LogEntry, Rental, Transaction, User } from './types'
+import type { Bill, ChecklistItem, Consent, DemoState, LogEntry, Rental, Transaction, User, Role } from './types'
 
 export const CHECKLIST_ITEMS = ['Kasur', 'Lemari', 'Meja', 'Kipas/AC', 'Kamar mandi', 'Dinding & lantai', 'Kunci']
 
@@ -13,7 +13,7 @@ export const DEFAULT_RULES = [
   'Kamar ditinggalkan kotor berat dipotong biaya kebersihan (maks. Rp100.000).',
 ]
 
-export function consentTemplate(role: 'mahasiswa' | 'pemilik' | 'mediasi', at: string, granted = true): Consent[] {
+export function consentTemplate(role: Role, at: string, granted = true): Consent[] {
   const base: Consent[] = [
     { id: 'c-identitas', label: role === 'mahasiswa' ? 'Pemrosesan data identitas (KTP, selfie, KTM) untuk e-KYC' : role === 'pemilik' ? 'Pemrosesan data identitas (KTP, selfie) dan bukti kepemilikan kos untuk e-KYC' : 'Pemrosesan data identitas petugas', required: true, granted, at },
     { id: 'c-transaksi', label: 'Pemrosesan data transaksi dan foto kondisi kamar untuk layanan escrow', required: true, granted, at },
@@ -58,6 +58,8 @@ export function createSeed(): DemoState {
     demoUser({ id: 'u-dimas', role: 'mahasiswa', name: 'Dimas Pratama', email: 'dimas.pratama@contoh.ac.id', phone: '081277778888', nik: '3374055566667777', campus: 'Universitas Nusantara Raya (fiktif)' }, now),
     demoUser({ id: 'u-sari', role: 'pemilik', name: 'Ibu Sari Wulandari', email: 'sari.wulandari@contoh.id', phone: '081298765432', nik: '3374012345671234', payoutAccount: `${PARTNER_BANK} ****1234` }, now),
     demoUser({ id: 'u-mediasi', role: 'mediasi', name: 'Tim Mediasi', email: 'mediasi@scandinavian-residence.contoh', phone: '081200000001', nik: '3374999988887777' }, now),
+    // Tim internal perusahaan: hanya bisa dibuka lewat pengalih peran akun demo (tanpa email/login).
+    demoUser({ id: 'u-perusahaan', role: 'perusahaan', name: 'Tim Perusahaan', email: '', phone: '', nik: '' }, now),
     demoUser({ id: 'u-hendra', role: 'pemilik', name: 'Pak Hendra Saputra', email: 'hendra@contoh.id', phone: '081311112222', nik: '3374111122223333', payoutAccount: `${PARTNER_BANK} ****8821`, isDemo: false }, now),
     demoUser({ id: 'u-lestari', role: 'pemilik', name: 'Bu Lestari Ningrum', email: 'lestari@contoh.id', phone: '081322223333', nik: '3374444455556666', payoutAccount: `${PARTNER_BANK} ****4410`, isDemo: false }, now),
   ]
@@ -202,7 +204,7 @@ export function createSeed(): DemoState {
       { id: 'n-3', userId: 'u-sari', text: 'Permintaan sewa baru dari Rina Aulia untuk Kamar 3.', at: ago(0.2), read: false, link: '/app/sewa/r-baru' },
       { id: 'n-4', userId: 'u-mediasi', text: `Belum ada kasus sengketa aktif. Target penyelesaian kasus: maks. ${SLA.mediationDays} hari.`, at: ago(2), read: true },
     ],
-    session: { userId: null, activeByRole: { mahasiswa: 'u-rina', pemilik: 'u-sari', mediasi: 'u-mediasi' } },
+    session: { userId: null, activeByRole: { mahasiswa: 'u-rina', pemilik: 'u-sari', mediasi: 'u-mediasi', perusahaan: 'u-perusahaan' } },
     counters: { tx: txCounter, ticket: 8, rental: 104 },
   }
 }

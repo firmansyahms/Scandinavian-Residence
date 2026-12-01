@@ -81,7 +81,11 @@ export function isDemoAccount(identifier: string) {
 export function findAccount(s: DemoState, identifier: string) {
   const id = identifier.trim().toLowerCase()
   const digits = id.replace(/\D/g, '').replace(/^62/, '0')
-  return s.users.find((u) => u.email.toLowerCase() === id || (digits.length >= 10 && u.phone.replace(/\D/g, '').replace(/^62/, '0') === digits))
+  // Akun tanpa email/HP (akun internal, akun yang dianonimkan) tidak bisa dipakai masuk.
+  if (!id) return undefined
+  return s.users.find(
+    (u) => !u.deletedAt && ((!!u.email && u.email.toLowerCase() === id) || (digits.length >= 10 && !!u.phone && u.phone.replace(/\D/g, '').replace(/^62/, '0') === digits)),
+  )
 }
 
 /** Mulai login akun yang sudah ada: wajib verifikasi OTP dulu. */
@@ -103,7 +107,7 @@ export function isReadyAccount(u: User) {
 
 /** Akun yang bisa dipilih saat ganti akun dengan peran tertentu (akun demo saja). */
 export function switchableAccounts(s: DemoState, role: Role) {
-  return s.users.filter((u) => u.role === role && isReadyAccount(u))
+  return s.users.filter((u) => u.role === role && isReadyAccount(u) && !u.deletedAt)
 }
 
 /** Ganti peran: hanya untuk akun demo. Memakai akun terakhir yang dipilih untuk peran itu. */
@@ -172,7 +176,59 @@ export function setConsent(s: DemoState, userId: string, consentId: string, gran
 
 export function requestData(s: DemoState, userId: string, type: 'unduh' | 'hapus') {
   const u = getUser(s, userId)!
-  u.dataRequests.unshift({ type, at: now(), status: type === 'unduh' ? 'Siap diunduh' : 'Diajukan · diproses maks. 3×24 jam (simulasi)' })
+  u.dataRequests.unshift(
+    type === 'unduh'
+      ? { type, at: now(), status: 'Siap diunduh', state: 'selesai' }
+      : { type, at: now(), status: 'Diajukan · menunggu Tim Perusahaan (maks. 3×24 jam, simulasi)', state: 'menunggu' },
+  )
+  if (type === 'hapus') {
+    for (const staff of s.users.filter((x) => x.role === 'perusahaan')) notify(s, staff.id, `Permintaan hapus data dari ${u.name}.`, '/app/permintaan-data')
+  }
+}
+
+export interface DataRequestRef {
+  userId: string
+  at: string
+}
+
+/** Permintaan hapus data yang belum diproses (untuk Tim Perusahaan). */
+export function pendingDataRequests(s: DemoState) {
+  return s.users
+    .flatMap((user) => user.dataRequests.map((req) => ({ user, req })))
+    .filter(({ req }) => req.type === 'hapus' && (req.state ?? 'menunggu') === 'menunggu')
+    .sort((a, b) => b.req.at.localeCompare(a.req.at))
+}
+
+/**
+ * Tim Perusahaan memproses permintaan hapus data.
+ * Setujui = identitas dianonimkan (catatan transaksi & perjanjian tetap ada tanpa identitas).
+ */
+export function decideDataRequest(s: DemoState, staffId: string, ref: DataRequestRef, decision: 'setujui' | 'tolak', reason = '') {
+  const staff = getUser(s, staffId)
+  if (staff?.role !== 'perusahaan') return
+  const u = getUser(s, ref.userId)
+  const req = u?.dataRequests.find((d) => d.at === ref.at && d.type === 'hapus')
+  if (!u || !req || (req.state ?? 'menunggu') !== 'menunggu') return
+  req.decidedAt = now()
+  if (decision === 'tolak') {
+    req.state = 'ditolak'
+    req.reason = reason
+    req.status = `Ditolak: ${reason}`
+    notify(s, u.id, `Permintaan hapus data ditolak: ${reason}`, '/app/profil')
+    return
+  }
+  req.state = 'selesai'
+  req.status = 'Selesai · data pribadi dihapus dan dianonimkan'
+  notify(s, u.id, 'Permintaan hapus data disetujui. Data pribadimu sudah dihapus.', '/app/profil')
+  u.name = 'Pengguna dihapus'
+  u.email = ''
+  u.phone = ''
+  u.nik = ''
+  u.campus = undefined
+  u.kyc = {}
+  u.loginHistory = []
+  u.consents = u.consents.map((c) => ({ ...c, granted: false }))
+  u.deletedAt = now()
 }
 
 // ---------------- Perjanjian ----------------

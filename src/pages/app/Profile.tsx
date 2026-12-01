@@ -181,7 +181,7 @@ export default function Profile() {
           </>
         }
       >
-        <p className="text-sm text-muted">Permintaan diproses maks. 3×24 jam (simulasi). Data sewa yang masih berjalan dan catatan transaksi yang wajib disimpan tidak langsung dihapus. Di prototype ini, data tidak benar-benar dihapus; gunakan “Reset data demo” untuk itu.</p>
+        <p className="text-sm text-muted">Permintaan diproses maks. 3×24 jam (simulasi). Data sewa yang masih berjalan dan catatan transaksi yang wajib disimpan tidak langsung dihapus. Permintaan diteruskan ke Tim Perusahaan untuk disetujui atau ditolak (dengan alasan).</p>
       </Dialog>
     </div>
   )

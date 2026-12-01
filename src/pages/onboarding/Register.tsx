@@ -8,7 +8,7 @@ import { findAccount, registerUser } from '@/store/actions'
 import { isValidEmail, isValidPhone, cn } from '@/lib/utils'
 import type { Role } from '@/store/types'
 
-const ROLES: { id: Exclude<Role, 'mediasi'>; title: string; desc: string; icon: typeof GraduationCap; perks: string[] }[] = [
+const ROLES: { id: Extract<Role, 'mahasiswa' | 'pemilik'>; title: string; desc: string; icon: typeof GraduationCap; perks: string[] }[] = [
   { id: 'mahasiswa', title: 'Mahasiswa', desc: 'Saya mencari kamar kos', icon: GraduationCap, perks: ['Bayar ke escrow, bukan rekening pribadi', 'Deposit kembali berdasarkan bukti foto'] },
   { id: 'pemilik', title: 'Pemilik Kos', desc: 'Saya menyewakan kamar', icon: Building2, perks: ['Penyewa sudah terverifikasi', 'Sewa pertama terjamin sebelum check-in'] },
 ]
@@ -16,7 +16,7 @@ const ROLES: { id: Exclude<Role, 'mediasi'>; title: string; desc: string; icon: 
 export default function Register() {
   const { act, state } = useStore()
   const nav = useNavigate()
-  const [role, setRole] = useState<Exclude<Role, 'mediasi'>>('mahasiswa')
+  const [role, setRole] = useState<Extract<Role, 'mahasiswa' | 'pemilik'>>('mahasiswa')
   const [form, setForm] = useState({ name: '', email: '', phone: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)

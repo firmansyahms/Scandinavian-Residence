@@ -29,5 +29,5 @@ export const DEMO_ACCOUNT = {
   phone: '081200000000',
   /** Peran awal setelah masuk */
   startUserId: 'u-rina',
-  usersByRole: { mahasiswa: 'u-rina', pemilik: 'u-sari', mediasi: 'u-mediasi' },
+  usersByRole: { mahasiswa: 'u-rina', pemilik: 'u-sari', mediasi: 'u-mediasi', perusahaan: 'u-perusahaan' },
 } as const

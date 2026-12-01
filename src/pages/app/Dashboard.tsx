@@ -10,11 +10,13 @@ import { nextAction, visibleRentals } from './helpers'
 import type { Rental } from '@/store/types'
 import { FEES, ownerNet } from '@/config/fees'
 import { rupiah } from '@/lib/format'
+import { CompanyDashboard } from './Company'
 
 export default function Dashboard() {
   const { me } = useStore()
   if (me!.role === 'pemilik') return <OwnerDashboard />
   if (me!.role === 'mediasi') return <MediatorDashboard />
+  if (me!.role === 'perusahaan') return <CompanyDashboard />
   return <StudentDashboard />
 }
 

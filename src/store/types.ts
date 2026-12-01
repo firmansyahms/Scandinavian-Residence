@@ -1,9 +1,10 @@
-export type Role = 'mahasiswa' | 'pemilik' | 'mediasi'
+export type Role = 'mahasiswa' | 'pemilik' | 'mediasi' | 'perusahaan'
 
 export const ROLE_LABEL: Record<Role, string> = {
   mahasiswa: 'Mahasiswa',
   pemilik: 'Pemilik Kos',
   mediasi: 'Tim Mediasi',
+  perusahaan: 'Tim Perusahaan',
 }
 
 export interface Consent {
@@ -46,8 +47,22 @@ export interface User {
   kyc: KycDocs
   loginHistory: LoginEntry[]
   payoutAccount?: string
-  dataRequests: { type: 'unduh' | 'hapus'; at: string; status: string }[]
+  dataRequests: DataRequest[]
   isDemo?: boolean
+  /** Data pribadi sudah dihapus/dianonimkan oleh Tim Perusahaan */
+  deletedAt?: string
+}
+
+/** Permintaan hak subjek data (UU PDP). Permintaan hapus diproses Tim Perusahaan. */
+export interface DataRequest {
+  type: 'unduh' | 'hapus'
+  at: string
+  /** Teks status untuk pengguna */
+  status: string
+  /** Tidak ada = data lama, dianggap "menunggu" untuk permintaan hapus */
+  state?: 'menunggu' | 'selesai' | 'ditolak'
+  reason?: string
+  decidedAt?: string
 }
 
 export interface Room {
