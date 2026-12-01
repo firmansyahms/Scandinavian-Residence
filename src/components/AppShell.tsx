@@ -80,6 +80,8 @@ function navFor(role: Role): NavItem[] {
     { to: '/app/profil', label: 'Profil & Privasi', short: 'Profil', icon: UserRound },
   ]
   if (role === 'mediasi') base.splice(1, 0, { to: '/app/sengketa', label: 'Kasus Sengketa', short: 'Sengketa', icon: Gavel })
+  // Mahasiswa: Voucher Saya setelah Pembayaran
+  if (role === 'mahasiswa') base.splice(3, 0, { to: '/app/voucher', label: 'Voucher Saya', short: 'Voucher', icon: Ticket })
   return base
 }
 

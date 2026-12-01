@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { isRoomTaken } from '@/store/derive'
 import { ArrowLeft, BadgeCheck, Plus, Search, Smartphone, Ticket, Trash2, X, Zap } from 'lucide-react'
@@ -10,7 +10,8 @@ import { DEFAULT_RULES } from '@/store/seed'
 import { FEES, initialPaymentBreakdown } from '@/config/fees'
 import { addDays, dateInputValue, isValidPhone, cn } from '@/lib/utils'
 import { rupiah } from '@/lib/format'
-import { computeDiscounts, discounted, flashFor } from '@/config/promos'
+import { VOUCHERS, computeDiscounts, discounted, findVoucher, flashFor } from '@/config/promos'
+import { VoucherPopover, type VoucherOption } from '@/components/VoucherPicker'
 import NotFound from '../NotFound'
 
 export default function NewRental() {
@@ -47,6 +48,9 @@ export default function NewRental() {
   const [voucherInput, setVoucherInput] = useState('')
   const [voucherErr, setVoucherErr] = useState<string>()
   const claimed = me?.claimedVouchers ?? []
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const voucherAnchor = useRef<HTMLDivElement>(null)
+  const closePicker = useCallback(() => setPickerOpen(false), [])
 
   // Cari kos: nama, alamat, atau kota (min. 2 huruf). Tidak menampilkan semua kos sekaligus.
   const needle = q.trim().toLowerCase()
@@ -90,14 +94,32 @@ export default function NewRental() {
   const preview = initialPaymentBreakdown(rentN || 0, depN || 0, promo.discounts)
   const flashSel = mode === 'listing' ? flashFor(propertyId, roomId) : undefined
 
+  // Satu voucher hanya sekali pakai per akun (pengajuan lain yang sudah memakainya)
+  const usedCodes = state.rentals.filter((r) => r.studentId === me!.id && r.id !== editing?.id && r.voucherCode).map((r) => r.voucherCode!)
+  const voucherProblem = (code: string) =>
+    usedCodes.includes(code) ? `Voucher ${code} sudah kamu pakai di pengajuan lain.` : computeDiscounts(promoCtx, code, state.vouchers).voucherError
+  const appliedError = voucherCode ? voucherProblem(voucherCode) : undefined
+
+  // Pilihan di pop-up: voucher yang diklaim akun ini (yang sudah dihapus Tim Perusahaan tidak ditampilkan)
+  const voucherOptions: VoucherOption[] = claimed
+    .map((code) => findVoucher(code, state.vouchers ?? VOUCHERS))
+    .filter((v): v is NonNullable<typeof v> => !!v)
+    .map((v) => {
+      const error = voucherProblem(v.code)
+      const saving = error ? undefined : computeDiscounts(promoCtx, v.code, state.vouchers).discounts.find((d) => d.label === `Voucher ${v.code}`)?.amount
+      return { voucher: v, error, saving }
+    })
+  const usableCount = voucherOptions.filter((o) => !o.error).length
+
   const applyVoucher = (raw: string) => {
     const code = raw.trim().toUpperCase()
     if (!code) return setVoucherErr('Isi kode voucher dulu.')
-    const { voucherError } = computeDiscounts(promoCtx, code, state.vouchers)
-    if (voucherError) return setVoucherErr(voucherError)
+    const problem = voucherProblem(code)
+    if (problem) return setVoucherErr(problem)
     setVoucherCode(code)
     setVoucherInput('')
     setVoucherErr(undefined)
+    setPickerOpen(false)
     toast(`Voucher ${code} dipakai.`)
   }
 
@@ -123,7 +145,7 @@ export default function NewRental() {
     if (depN < 0 || isNaN(depN)) er.deposit = 'Isi deposit (boleh Rp0).'
     if (depN > rentN * 3) er.deposit = 'Deposit maksimal 3× harga sewa.'
     if (rules.length === 0) er.rules = 'Tambahkan minimal satu aturan potongan deposit.'
-    if (voucherCode && promo.voucherError) er.voucher = promo.voucherError
+    if (appliedError) er.voucher = appliedError
     setErrors(er)
     if (Object.keys(er).length) {
       toast('Ada isian yang perlu diperbaiki.', 'error')
@@ -412,55 +434,55 @@ export default function NewRental() {
               {preview.discount > 0 && <p className="mt-1 text-xs font-semibold text-success">Kamu hemat {rupiah(preview.discount)}</p>}
 
               <div className="mt-5 border-t border-line pt-4">
-                <label htmlFor="voucher" className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                  <Ticket className="h-4 w-4 text-fjord" aria-hidden /> Kode voucher
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="voucher" className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                    <Ticket className="h-4 w-4 text-fjord" aria-hidden /> Kode voucher
+                  </label>
+                  {!voucherCode && claimed.length > 0 && (
+                    <button type="button" onClick={() => setPickerOpen((o) => !o)} className="text-xs font-semibold text-fjord hover:underline" aria-expanded={pickerOpen}>
+                      Voucher kamu ({usableCount} bisa dipakai)
+                    </button>
+                  )}
+                </div>
                 {voucherCode ? (
-                  <div className={cn('mt-2 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm', promo.voucherError ? 'border-danger/40 bg-danger-bg' : 'border-success/40 bg-success-bg')}>
-                    <span className={cn('font-mono font-bold tracking-wider', promo.voucherError ? 'text-danger' : 'text-success')}>{voucherCode}</span>
+                  <div className={cn('mt-2 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm', appliedError ? 'border-danger/40 bg-danger-bg' : 'border-success/40 bg-success-bg')}>
+                    <span className={cn('font-mono font-bold tracking-wider', appliedError ? 'text-danger' : 'text-success')}>{voucherCode}</span>
                     <button type="button" onClick={() => setVoucherCode('')} aria-label={`Hapus voucher ${voucherCode}`} className="rounded p-1 text-muted hover:text-danger">
                       <X className="h-4 w-4" />
                     </button>
                   </div>
                 ) : (
-                  <div className="mt-2 flex gap-2">
-                    <Input
-                      id="voucher"
-                      value={voucherInput}
-                      invalid={!!voucherErr}
-                      placeholder="Contoh: MABA2026"
-                      className="font-mono uppercase"
-                      onChange={(e) => {
-                        setVoucherInput(e.target.value.toUpperCase())
-                        setVoucherErr(undefined)
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          applyVoucher(voucherInput)
-                        }
-                      }}
-                    />
-                    <Button variant="secondary" onClick={() => applyVoucher(voucherInput)}>
-                      Pakai
-                    </Button>
-                  </div>
-                )}
-                {(voucherCode ? promo.voucherError : voucherErr) && (
-                  <p className="mt-1.5 text-xs font-medium text-danger">{voucherCode ? promo.voucherError : voucherErr}</p>
-                )}
-                {!voucherCode && claimed.length > 0 && (
-                  <div className="mt-3">
-                    <p className="text-xs text-muted">Voucher yang sudah kamu klaim:</p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {claimed.map((c) => (
-                        <button key={c} type="button" onClick={() => applyVoucher(c)} className="rounded-md border border-dashed border-fjord/40 bg-fjord-light/40 px-2 py-1 font-mono text-xs font-bold tracking-wider text-fjord hover:bg-fjord-light">
-                          {c}
-                        </button>
-                      ))}
+                  // Klik kolom = pop-up "Voucher kamu" turun tepat di bawahnya
+                  <div ref={voucherAnchor} className="relative mt-2">
+                    <div className="flex gap-2">
+                      <Input
+                        id="voucher"
+                        value={voucherInput}
+                        invalid={!!voucherErr}
+                        placeholder="Contoh: MABA2026"
+                        className="font-mono uppercase"
+                        autoComplete="off"
+                        onFocus={() => setPickerOpen(true)}
+                        onClick={() => setPickerOpen(true)}
+                        onChange={(e) => {
+                          setVoucherInput(e.target.value.toUpperCase())
+                          setVoucherErr(undefined)
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            applyVoucher(voucherInput)
+                          }
+                        }}
+                      />
+                      <Button variant="secondary" onClick={() => applyVoucher(voucherInput)}>
+                        Pakai
+                      </Button>
                     </div>
+                    <VoucherPopover open={pickerOpen} onClose={closePicker} options={voucherOptions} onPick={applyVoucher} anchorRef={voucherAnchor} />
                   </div>
                 )}
+                {(voucherCode ? appliedError : voucherErr) && <p className="mt-1.5 text-xs font-medium text-danger">{voucherCode ? appliedError : voucherErr}</p>}
                 {!voucherCode && claimed.length === 0 && (
                   <p className="mt-2 text-xs text-muted">
                     Belum punya voucher? <Link to="/kos" className="font-semibold text-fjord hover:underline">Klaim di halaman Cari Kos</Link>.
