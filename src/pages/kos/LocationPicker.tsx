@@ -16,7 +16,7 @@ export function kosNear(properties: Property[], place: Place) {
   return properties.filter((p) => (place.type === 'area' ? p.location?.area === place.id : p.location?.near.some((n) => n.id === place.id)))
 }
 
-export default function LocationPicker({ open, onClose, onSelect, properties }: { open: boolean; onClose: () => void; onSelect: (s: LocSelection) => void; properties: Property[] }) {
+export default function LocationPicker({ open, onClose, onSelect, properties, initialTab }: { open: boolean; onClose: () => void; onSelect: (s: LocSelection) => void; properties: Property[]; initialTab?: LocType }) {
   const [tab, setTab] = useState<LocType>('kampus')
   const [q, setQ] = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -27,6 +27,7 @@ export default function LocationPicker({ open, onClose, onSelect, properties }: 
 
   useEffect(() => {
     if (!open) return
+    if (initialTab) setTab(initialTab)
     setQ('')
     setExpanded(null)
     const prev = document.body.style.overflow

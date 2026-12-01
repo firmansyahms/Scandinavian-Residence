@@ -12,7 +12,8 @@ import { POPULAR, placeById } from '@/config/locations'
 import { Photo, Reveal, useToast } from '@/components/common'
 import { SiteFooter, SiteHeader } from '../Landing'
 import { useStore } from '@/store/store'
-import { claimVoucher } from '@/store/actions'
+import { claimVoucher, recordPlaceSearch } from '@/store/actions'
+import { bumpGuestHistory } from '@/lib/placeHistory'
 import { isRoomTaken } from '@/store/derive'
 import type { Property } from '@/store/types'
 import { FLASH_SALE, VOUCHERS, discounted, flashSaleEnd, voucherStatus, type Voucher } from '@/config/promos'
@@ -21,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { slideBy, useInViewMarks } from '@/lib/scroll'
 
 export default function KosList() {
-  const { state, me } = useStore()
+  const { state, me, act } = useStore()
   const [params, setParams] = useSearchParams()
   const [facility, setFacility] = useState<string>()
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -51,6 +52,10 @@ export default function KosList() {
   const goToList = () => window.setTimeout(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
 
   const select = (s: LocSelection) => {
+    if (s.kind === 'place') {
+      if (me) act((st) => recordPlaceSearch(st, me.id, s.id))
+      else bumpGuestHistory(s.id)
+    }
     setParams(s.kind === 'place' ? { lokasi: s.id } : { kota: s.name })
     goToList()
   }

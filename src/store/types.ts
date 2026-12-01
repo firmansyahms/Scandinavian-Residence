@@ -58,6 +58,8 @@ export interface User {
   preferences?: { answers: Record<string, string[]>; savedAt: string; skipped?: boolean }
   /** Kode voucher yang sudah diklaim akun ini */
   claimedVouchers?: string[]
+  /** Riwayat pencarian lokasi: id tempat -> berapa kali dipilih */
+  placeHistory?: Record<string, number>
 }
 
 /** Permintaan hak subjek data (UU PDP). Permintaan hapus diproses Tim Perusahaan. */

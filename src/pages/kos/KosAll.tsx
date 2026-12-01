@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, GraduationCap, MapPin, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown, GraduationCap, History, MapPin, SlidersHorizontal, X } from 'lucide-react'
 import { Select } from '@/components/ui'
 import { Reveal } from '@/components/common'
-import { PLACES, placeById } from '@/config/locations'
+import { LOC_TYPE_LABEL, PLACES, placeById, type LocType } from '@/config/locations'
+import { recordPlaceSearch } from '@/store/actions'
+import { bumpGuestHistory, rankPlaces, readGuestHistory } from '@/lib/placeHistory'
 import { useStore } from '@/store/store'
 import { isRoomTaken } from '@/store/derive'
 import type { Property } from '@/store/types'
@@ -21,7 +23,7 @@ const minPrice = (p: Property) => Math.min(...p.rooms.map((r) => r.price))
  * Filter lewat URL: ?kota=Bandung, ?lokasi=ugm, ?fasilitas=AC, ?urut=termurah, ?tampil=kampus (daftar kampus).
  */
 export default function KosAll() {
-  const { state } = useStore()
+  const { state, me, act } = useStore()
   const [params, setParams] = useSearchParams()
   const [pickerOpen, setPickerOpen] = useState(false)
   const closePicker = useCallback(() => setPickerOpen(false), [])
@@ -29,7 +31,15 @@ export default function KosAll() {
   const city = params.get('kota') ?? ''
   const place = placeById(params.get('lokasi') ?? '')
   const facility = params.get('fasilitas') ?? ''
-  const showCampuses = params.get('tampil') === 'kampus' && !place
+  // Daftar kampus tetap tampil setelah memilih kampus (yang dipilih disorot)
+  const showCampuses = params.get('tampil') === 'kampus'
+  // Panel di bawah bar filter: lokasi cepat atau fasilitas (satu terbuka sekaligus)
+  const [panel, setPanel] = useState<'lokasi' | 'fasilitas' | null>(params.get('fasilitas') ? 'fasilitas' : null)
+  const facOpen = panel === 'fasilitas'
+  const setFacOpen = (fn: (o: boolean) => boolean) => setPanel(fn(facOpen) ? 'fasilitas' : null)
+  const [quickType, setQuickType] = useState<LocType | null>(null)
+  const [pickerTab, setPickerTab] = useState<LocType>()
+  const [guestHist, setGuestHist] = useState(readGuestHistory)
   const canNearest = !!place && place.type !== 'area'
   const sort = (params.get('urut') as Sort) || (canNearest ? 'terdekat' : 'rekomendasi')
 
@@ -70,7 +80,21 @@ export default function KosAll() {
     [verified],
   )
 
-  const select = (s: LocSelection) => (s.kind === 'place' ? update({ lokasi: s.id, kota: undefined, tampil: undefined, urut: undefined }) : update({ kota: s.name, lokasi: undefined, tampil: undefined }))
+  const remember = (id: string) => {
+    if (me) act((s) => recordPlaceSearch(s, me.id, id))
+    else setGuestHist(bumpGuestHistory(id))
+  }
+  const select = (s: LocSelection) => {
+    if (s.kind === 'place') {
+      remember(s.id)
+      update({ lokasi: s.id, kota: undefined, urut: undefined })
+    } else update({ kota: s.name, lokasi: undefined })
+  }
+  // Tempat untuk baris cepat: sering dicari -> sekota -> lainnya
+  const history = me ? me.placeHistory ?? {} : guestHist
+  const quickPlaces = quickType
+    ? rankPlaces(quickType, { history, me, anchorCity: place?.city ?? (city || undefined), properties: verified, countNear: (ps, p) => kosNear(ps, p).length })
+    : []
 
   return (
     <div className="bg-bg">
@@ -98,14 +122,38 @@ export default function KosAll() {
             </Select>
             <button
               type="button"
-              onClick={() => setPickerOpen(true)}
-              className="inline-flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-sm transition-colors hover:border-fjord/50 sm:w-60 sm:flex-none"
+              onClick={() => {
+                const open = panel !== 'lokasi'
+                setPanel(open ? 'lokasi' : null)
+                if (open && !quickType) setQuickType(place?.type ?? null)
+              }}
+              aria-expanded={panel === 'lokasi'}
+              aria-controls="panel-lokasi"
+              className={cn(
+                'inline-flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border px-3.5 text-sm transition-colors sm:w-60 sm:flex-none',
+                place ? 'border-fjord bg-fjord-light' : 'border-line bg-card hover:border-fjord/50',
+              )}
             >
               <MapPin className="h-4 w-4 shrink-0 text-fjord" aria-hidden />
-              <span className={cn('truncate', place ? 'font-semibold text-ink' : 'text-muted')}>{place ? place.short : 'Kampus / area / stasiun'}</span>
+              <span className={cn('flex-1 truncate text-left', place ? 'font-semibold text-fjord' : 'text-muted')}>{place ? place.short : 'Kampus / area / stasiun'}</span>
+              <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted transition-transform duration-300', panel === 'lokasi' && 'rotate-180')} aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => setFacOpen((o) => !o)}
+              aria-expanded={facOpen}
+              aria-controls="panel-fasilitas"
+              className={cn(
+                'inline-flex h-10 items-center gap-2 rounded-xl border px-3.5 text-sm font-medium transition-colors',
+                facility ? 'border-fjord bg-fjord-light text-fjord' : 'border-line bg-card text-ink hover:border-fjord/50',
+              )}
+            >
+              <SlidersHorizontal className="h-4 w-4" aria-hidden />
+              {facility ? `Fasilitas: ${facility}` : 'Fasilitas'}
+              <ChevronDown className={cn('h-4 w-4 transition-transform duration-300', facOpen && 'rotate-180')} aria-hidden />
             </button>
             {(place || city || facility) && (
-              <button type="button" onClick={() => setParams({}, { replace: true })} className="inline-flex h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-muted transition-colors hover:bg-subtle hover:text-ink">
+              <button type="button" onClick={() => setParams(showCampuses ? { tampil: 'kampus' } : {}, { replace: true })} className="inline-flex h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-muted transition-colors hover:bg-subtle hover:text-ink">
                 <X className="h-4 w-4" /> Reset
               </button>
             )}
@@ -120,28 +168,90 @@ export default function KosAll() {
             </div>
           </div>
 
-          {/* Baris 2: fasilitas, satu baris (bisa digeser di layar sempit) */}
-          <div className="mt-3 flex items-center gap-2 border-t border-line/70 pt-3">
-            <span className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-muted">
-              <SlidersHorizontal className="h-4 w-4" aria-hidden /> Fasilitas
-            </span>
+          {/* Baris lokasi cepat: Kampus / Area / Stasiun -> tempat-tempatnya (satu baris, tanpa geser) + "Lainnya" */}
+          {panel === 'lokasi' && (
+            <div id="panel-lokasi" className="motion-ok mt-3 flex origin-top animate-slide-down items-center gap-2 border-t border-line/70 pt-3">
+              <div className="flex shrink-0 rounded-full border border-line bg-card p-0.5" role="tablist" aria-label="Jenis lokasi">
+                {(['kampus', 'area', 'stasiun'] as const).map((ty) => (
+                  <button
+                    key={ty}
+                    type="button"
+                    role="tab"
+                    aria-selected={quickType === ty}
+                    onClick={() => setQuickType(quickType === ty ? null : ty)}
+                    className={cn('h-7 rounded-full px-3 text-sm font-medium transition-colors', quickType === ty ? 'bg-fjord text-onaccent' : 'text-muted hover:text-ink')}
+                  >
+                    {LOC_TYPE_LABEL[ty]}
+                  </button>
+                ))}
+              </div>
+              {quickType ? (
+                <>
+                  <span className="h-6 w-px shrink-0 bg-line" aria-hidden />
+                  {/* flex-wrap + tinggi 1 baris + overflow-hidden: tempat yang tidak muat otomatis tersembunyi utuh */}
+                  <div key={quickType} className="flex h-8 min-w-0 flex-1 flex-wrap gap-2 overflow-hidden">
+                    {quickPlaces.map(({ p, h }, i) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        aria-pressed={place?.id === p.id}
+                        title={h >= 1 ? `Sering kamu cari · ${p.name}` : p.name}
+                        onClick={() => (place?.id === p.id ? update({ lokasi: undefined, urut: undefined }) : select({ kind: 'place', id: p.id }))}
+                        className={cn(
+                          'inline-flex h-8 shrink-0 animate-slide-down items-center gap-1 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors',
+                          place?.id === p.id ? 'border-fjord bg-fjord-light text-fjord' : 'border-line bg-card text-body hover:border-fjord/40 hover:text-ink',
+                        )}
+                        style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}
+                      >
+                        {h >= 1 && <History className="h-3.5 w-3.5 text-wood" aria-hidden />}
+                        {p.short}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPickerTab(quickType)
+                      setPickerOpen(true)
+                    }}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-fjord px-3.5 text-sm font-semibold text-onaccent transition-colors hover:bg-fjord-dark"
+                  >
+                    Lainnya <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                </>
+              ) : (
+                <span className="text-sm text-muted">Pilih jenis lokasi dulu</span>
+              )}
+            </div>
+          )}
+
+          {/* Baris 2: chip fasilitas, muncul dari atas saat tombol "Fasilitas" diklik */}
+          {facOpen && (
+          <div id="panel-fasilitas" className="motion-ok mt-3 flex origin-top animate-slide-down items-center gap-2 border-t border-line/70 pt-3">
             <div className="-mr-4 flex flex-1 gap-2 overflow-x-auto pr-4 [scrollbar-width:none] sm:mr-0 sm:pr-0" role="group" aria-label="Filter fasilitas">
-              {FILTERS.map((f) => (
+              {FILTERS.map((f, i) => (
                 <button
                   key={f}
                   type="button"
                   aria-pressed={facility === f}
                   onClick={() => update({ fasilitas: facility === f ? undefined : f })}
                   className={cn(
-                    'h-8 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors',
+                    'h-8 shrink-0 animate-slide-down whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors',
                     facility === f ? 'border-fjord bg-fjord-light text-fjord' : 'border-line bg-card text-muted hover:border-fjord/40 hover:text-ink',
                   )}
+                  style={{ animationDelay: `${i * 40}ms` }}
                 >
                   {f}
                 </button>
               ))}
             </div>
+            {facility && (
+              <button type="button" onClick={() => update({ fasilitas: undefined })} className="shrink-0 text-xs font-semibold text-muted hover:text-ink">
+                Hapus
+              </button>
+            )}
           </div>
+          )}
         </div>
 
         {/* ---------- Daftar kampus (dari "Kos sekitar kampus" → Lihat semua) ---------- */}
@@ -149,6 +259,7 @@ export default function KosAll() {
           <section className="mt-8" aria-labelledby="pilih-kampus">
             <h2 id="pilih-kampus" className="flex items-center gap-2 text-lg font-bold text-ink">
               <GraduationCap className="h-5 w-5 text-fjord" aria-hidden /> Pilih kampus
+              {place?.type === 'kampus' && <span className="text-sm font-normal text-muted">· klik lagi untuk membatalkan</span>}
             </h2>
             <ul className="mt-3 grid gap-2 min-[420px]:grid-cols-2 md:grid-cols-4">
               {campuses.map(({ p, n }) => (
@@ -156,8 +267,12 @@ export default function KosAll() {
                   <button
                     type="button"
                     disabled={n === 0}
-                    onClick={() => select({ kind: 'place', id: p.id })}
-                    className="flex w-full items-center justify-between gap-2 rounded-xl border border-line bg-card px-3.5 py-2.5 text-left text-sm transition-colors hover:border-fjord/40 disabled:cursor-not-allowed disabled:opacity-50"
+                    aria-pressed={place?.id === p.id}
+                    onClick={() => (place?.id === p.id ? update({ lokasi: undefined, urut: undefined }) : select({ kind: 'place', id: p.id }))}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm transition-all disabled:cursor-not-allowed disabled:opacity-50',
+                      place?.id === p.id ? 'border-fjord bg-fjord-light ring-1 ring-fjord' : 'border-line bg-card hover:border-fjord/40',
+                    )}
                   >
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-ink">{p.short}</span>
@@ -192,7 +307,7 @@ export default function KosAll() {
         )}
       </main>
       <SiteFooter />
-      <LocationPicker open={pickerOpen} onClose={closePicker} onSelect={select} properties={verified} />
+      <LocationPicker open={pickerOpen} onClose={closePicker} onSelect={select} properties={verified} initialTab={pickerTab} />
     </div>
   )
 }

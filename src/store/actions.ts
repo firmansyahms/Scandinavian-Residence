@@ -246,6 +246,13 @@ export function claimVoucher(s: DemoState, userId: string, code: string) {
   if (!list.includes(code)) u.claimedVouchers = [...list, code]
 }
 
+/** Catat lokasi yang dipilih saat mencari kos (untuk urutan "sering dicari"). */
+export function recordPlaceSearch(s: DemoState, userId: string, placeId: string) {
+  const u = getUser(s, userId)
+  if (!u) return
+  u.placeHistory = { ...(u.placeHistory ?? {}), [placeId]: (u.placeHistory?.[placeId] ?? 0) + 1 }
+}
+
 /** Simpan jawaban "Kenali kamu". null = dilewati. */
 export function savePreferences(s: DemoState, userId: string, answers: Record<string, string[]> | null) {
   const u = getUser(s, userId)
