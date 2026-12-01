@@ -425,10 +425,10 @@ export function advanceComplaint(s: DemoState, cid: string) {
   const c = s.complaints.find((x) => x.id === cid)!
   if (c.status === 'diterima') {
     c.status = 'diproses'
-    c.messages.push({ from: 'petugas', name: 'Petugas Layanan (Dimas)', text: 'Halo, terima kasih sudah melapor. Kami sedang memeriksa data transaksimu bersama PJP Mitra (simulasi).', at: now() })
+    c.messages.push({ from: 'petugas', name: 'Petugas Layanan (Bayu)', text: 'Halo, terima kasih sudah melapor. Kami sedang memeriksa data transaksimu bersama PJP Mitra (simulasi).', at: now() })
   } else if (c.status === 'diproses') {
     c.status = 'selesai'
-    c.messages.push({ from: 'petugas', name: 'Petugas Layanan (Dimas)', text: 'Masalah sudah kami tindak lanjuti. Jika belum puas, kamu bisa eskalasi ke PJP Mitra atau Bank Indonesia (lihat info di bawah).', at: now() })
+    c.messages.push({ from: 'petugas', name: 'Petugas Layanan (Bayu)', text: 'Masalah sudah kami tindak lanjuti. Jika belum puas, kamu bisa eskalasi ke PJP Mitra atau Bank Indonesia (lihat info di bawah).', at: now() })
   }
   notify(s, c.userId, `Status pengaduan ${c.ticket}: ${c.status === 'diproses' ? 'Diproses' : 'Selesai'}.`, `/app/pengaduan/${cid}`)
 }

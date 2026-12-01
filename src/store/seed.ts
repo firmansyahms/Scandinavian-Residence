@@ -179,8 +179,8 @@ export function createSeed(): DemoState {
         createdAt: ago(40), targetAt: addDays(now, -35).toISOString(),
         messages: [
           { from: 'pengguna', name: 'Rina Aulia', text: 'Pembayaran VA bulan lalu sempat tertunda statusnya, padahal saldo sudah terpotong.', at: ago(40) },
-          { from: 'petugas', name: 'Petugas Layanan (Dimas)', text: 'Halo Rina, terima kasih laporannya. Kami sedang cek ke PJP Mitra (simulasi).', at: ago(39.8) },
-          { from: 'petugas', name: 'Petugas Layanan (Dimas)', text: 'Status sudah terkonfirmasi "Lunas". Keterlambatan terjadi karena sinkronisasi mitra. Maaf ya atas ketidaknyamanannya.', at: ago(39) },
+          { from: 'petugas', name: 'Petugas Layanan (Bayu)', text: 'Halo Rina, terima kasih laporannya. Kami sedang cek ke PJP Mitra (simulasi).', at: ago(39.8) },
+          { from: 'petugas', name: 'Petugas Layanan (Bayu)', text: 'Status sudah terkonfirmasi "Lunas". Keterlambatan terjadi karena sinkronisasi mitra. Maaf ya atas ketidaknyamanannya.', at: ago(39) },
         ],
       },
     ],

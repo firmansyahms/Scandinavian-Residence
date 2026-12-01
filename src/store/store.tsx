@@ -36,6 +36,8 @@ function syncProperties(s: DemoState): DemoState {
 /** Data lama di localStorage: tambahkan akun contoh baru dari seed tanpa mengubah akun yang ada. */
 function syncUsers(s: DemoState): DemoState {
   for (const u of createSeed().users) if (!s.users.some((x) => x.id === u.id)) s.users.push(u)
+  // Petugas contoh dulu bernama "Dimas", bentrok dengan mahasiswa Dimas Pratama: ganti di data lama.
+  for (const c of s.complaints ?? []) for (const m of c.messages) if (m.name === 'Petugas Layanan (Dimas)') m.name = 'Petugas Layanan (Bayu)'
   return s
 }
 
