@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ChevronDown, GraduationCap, History, MapPin, SlidersHorizontal, X } from 'lucide-react'
 import { Select } from '@/components/ui'
@@ -171,20 +171,7 @@ export default function KosAll() {
           {/* Baris lokasi cepat: Kampus / Area / Stasiun -> tempat-tempatnya (satu baris, tanpa geser) + "Lainnya" */}
           {panel === 'lokasi' && (
             <div id="panel-lokasi" className="motion-ok mt-3 flex origin-top animate-slide-down items-center gap-2 border-t border-line/70 pt-3">
-              <div className="flex shrink-0 rounded-full border border-line bg-card p-0.5" role="tablist" aria-label="Jenis lokasi">
-                {(['kampus', 'area', 'stasiun'] as const).map((ty) => (
-                  <button
-                    key={ty}
-                    type="button"
-                    role="tab"
-                    aria-selected={quickType === ty}
-                    onClick={() => setQuickType(quickType === ty ? null : ty)}
-                    className={cn('h-7 rounded-full px-3 text-sm font-medium transition-colors', quickType === ty ? 'bg-fjord text-onaccent' : 'text-muted hover:text-ink')}
-                  >
-                    {LOC_TYPE_LABEL[ty]}
-                  </button>
-                ))}
-              </div>
+              <TypeTabs value={quickType} onChange={setQuickType} />
               {quickType ? (
                 <>
                   <span className="h-6 w-px shrink-0 bg-line" aria-hidden />
@@ -308,6 +295,50 @@ export default function KosAll() {
       </main>
       <SiteFooter />
       <LocationPicker open={pickerOpen} onClose={closePicker} onSelect={select} properties={verified} initialTab={pickerTab} />
+    </div>
+  )
+}
+
+/**
+ * Pilihan Kampus / Area / Stasiun dengan indikator yang meluncur:
+ * latar biru bergeser & menyesuaikan lebar ke pilihan aktif (bukan langsung berpindah).
+ */
+function TypeTabs({ value, onChange }: { value: LocType | null; onChange: (v: LocType | null) => void }) {
+  const types = ['kampus', 'area', 'stasiun'] as const
+  const refs = useRef<Partial<Record<LocType, HTMLButtonElement | null>>>({})
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null)
+
+  useLayoutEffect(() => {
+    const el = value ? refs.current[value] : null
+    setPill(el ? { left: el.offsetLeft, width: el.offsetWidth } : null)
+  }, [value])
+
+  return (
+    <div className="motion-ok relative flex shrink-0 rounded-full border border-line bg-card p-0.5" role="tablist" aria-label="Jenis lokasi">
+      {/* indikator */}
+      <span
+        aria-hidden
+        className={cn(
+          'absolute bottom-0.5 top-0.5 rounded-full bg-fjord shadow-soft transition-[left,width,opacity] duration-300 ease-[cubic-bezier(.2,.7,.2,1)]',
+          pill ? 'opacity-100' : 'opacity-0',
+        )}
+        style={pill ? { left: pill.left, width: pill.width } : { left: 2, width: 0 }}
+      />
+      {types.map((ty) => (
+        <button
+          key={ty}
+          ref={(el) => {
+            refs.current[ty] = el
+          }}
+          type="button"
+          role="tab"
+          aria-selected={value === ty}
+          onClick={() => onChange(value === ty ? null : ty)}
+          className={cn('relative z-10 h-7 rounded-full px-3 text-sm font-medium transition-colors duration-300', value === ty ? 'text-onaccent' : 'text-muted hover:text-ink')}
+        >
+          {LOC_TYPE_LABEL[ty]}
+        </button>
+      ))}
     </div>
   )
 }
