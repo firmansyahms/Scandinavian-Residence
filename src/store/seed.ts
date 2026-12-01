@@ -173,6 +173,7 @@ export function createSeed(): DemoState {
   return {
     version: 1,
     vouchers: VOUCHERS.map((v) => ({ ...v, rule: { ...v.rule } })),
+    seededVouchers: VOUCHERS.map((v) => v.code),
     users,
     properties,
     rentals: [rentalNew, rentalActive, rentalDone],

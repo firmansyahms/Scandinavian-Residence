@@ -76,6 +76,8 @@ export const VOUCHERS: Voucher[] = [
   { code: 'GRATISPROTEKSI', title: 'Bebas Biaya Perlindungan', value: 'Rp25rb', desc: 'Biaya perlindungan escrow jadi Rp0', minSpend: 'Semua kos terverifikasi', validUntil: '15 Des 2026', expires: '2026-12-15', rule: { kind: 'protection' }, verifiedOnly: true, tone: 'sage' },
   { code: 'TEMANKOS', title: 'Ajak Teman', value: 'Rp50rb', desc: 'Potongan untuk kamu dan temanmu', minSpend: 'Sewa min. 3 bulan', validUntil: '31 Jan 2027', expires: '2027-01-31', rule: { kind: 'flat', amount: 50_000 }, minMonths: 3, tone: 'wood' },
   { code: 'AKHIRTAHUN', title: 'Promo Akhir Tahun', value: 'Rp100rb', desc: 'Potongan langsung sewa bulan pertama', minSpend: 'Sewa min. Rp1.000.000/bulan', validUntil: '31 Des 2026', expires: '2026-12-31', rule: { kind: 'flat', amount: 100_000 }, minRent: 1_000_000, tone: 'danger' },
+  { code: 'SEMESTERBARU', title: 'Awal Semester', value: '15%', desc: 'Diskon sewa bulan pertama, maks. Rp200.000', minSpend: 'Sewa min. 6 bulan', validUntil: '28 Feb 2027', expires: '2027-02-28', rule: { kind: 'pct', pct: 15, max: 200_000 }, minMonths: 6, tone: 'wood' },
+  { code: 'KOSPERTAMA', title: 'Kos Pertama', value: 'Rp75rb', desc: 'Potongan untuk sewa kos pertamamu lewat aplikasi', minSpend: 'Sewa min. Rp800.000/bulan · Kos terverifikasi', validUntil: '31 Jan 2027', expires: '2027-01-31', rule: { kind: 'flat', amount: 75_000 }, minRent: 800_000, verifiedOnly: true, tone: 'sage' },
 ]
 
 /** Harga setelah diskon, dibulatkan ke ribuan terdekat. */

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { STORAGE_KEY } from '@/config/app'
-import { LEGACY_CLAIM_KEY } from '@/config/promos'
+import { LEGACY_CLAIM_KEY, VOUCHERS } from '@/config/promos'
 import { createSeed } from './seed'
 import { buildProperties } from './seedProperties'
 import type { DemoState, User } from './types'
@@ -39,6 +39,11 @@ function syncUsers(s: DemoState): DemoState {
   for (const u of createSeed().users) if (!s.users.some((x) => x.id === u.id)) s.users.push(u)
   // Promo kini dikelola Tim Perusahaan di state; data lama belum punya daftarnya
   if (!s.vouchers) s.vouchers = createSeed().vouchers
+  // Voucher bawaan baru (mis. SEMESTERBARU, KOSPERTAMA) ikut muncul di data lama; yang pernah dihapus Tim Perusahaan tidak dikembalikan.
+  const known = s.seededVouchers ?? ['MABA2026', 'GRATISPROTEKSI', 'TEMANKOS', 'AKHIRTAHUN']
+  const list = (s.vouchers ??= [])
+  for (const v of VOUCHERS) if (!known.includes(v.code) && !list.some((x) => x.code === v.code)) list.push({ ...v, rule: { ...v.rule } })
+  s.seededVouchers = VOUCHERS.map((v) => v.code)
   // Petugas contoh dulu bernama "Dimas", bentrok dengan mahasiswa Dimas Pratama: ganti di data lama.
   for (const c of s.complaints ?? []) for (const m of c.messages) if (m.name === 'Petugas Layanan (Dimas)') m.name = 'Petugas Layanan (Bayu)'
   return s
