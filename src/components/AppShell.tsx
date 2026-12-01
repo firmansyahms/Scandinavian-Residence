@@ -195,7 +195,7 @@ export default function AppShell() {
               <Logo compact className="[&>span:last-child]:hidden min-[400px]:[&>span:last-child]:inline" />
             </Link>
             <RoleSwitcher className="hidden md:flex" />
-            <div className="flex items-center gap-1">
+            <div className="ml-auto flex items-center gap-1">
               {demoMode && (
                 <Button size="sm" variant="ghost" className="hidden sm:inline-flex lg:hidden" onClick={() => setScenarioOpen(true)}>
                   <BookOpenCheck className="h-4 w-4" /> Skenario
