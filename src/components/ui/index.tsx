@@ -252,8 +252,14 @@ export function CodeInput({ value, onChange, length = 6, mask = false, invalid, 
 // ---------- Dialog ----------
 export function Dialog({ open, onClose, title, description, children, footer, size = 'md' }: { open: boolean; onClose: () => void; title: ReactNode; description?: ReactNode; children?: ReactNode; footer?: ReactNode; size?: 'md' | 'lg' }) {
   const panel = useRef<HTMLDivElement>(null)
+  // onClose disimpan di ref: banyak pemanggil membuat fungsi baru tiap render (mis. PinDialog).
+  // Kalau masuk dependensi efek, fokus akan dilempar balik ke input pertama setiap kali state berubah,
+  // sehingga PIN/kode tidak bisa diketik lebih dari satu digit.
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   useEffect(() => {
     if (!open) return
+    const onClose = () => onCloseRef.current()
     const prev = document.activeElement as HTMLElement | null
     const t = setTimeout(() => {
       const el = panel.current?.querySelector<HTMLElement>('[data-autofocus], input, textarea, select, button:not([data-close])')
@@ -283,7 +289,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       document.body.style.overflow = ''
       prev?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
   return (
     <div className="fixed inset-0 z-[60] flex animate-fade-in items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
