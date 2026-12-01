@@ -293,6 +293,6 @@ export interface DemoState {
   csChats?: CsChat[]
   /** Kode promo yang dikelola Tim Perusahaan */
   vouchers?: Voucher[]
-  session: { userId: string | null; activeByRole: Record<Role, string | null>; pendingOtp?: boolean; /** Masuk dengan akun demo: boleh ganti peran */ demoMode?: boolean }
+  session: { userId: string | null; activeByRole: Record<Role, string | null>; pendingOtp?: boolean; /** Masuk dengan akun demo: boleh ganti peran */ demoMode?: boolean; /** Akun demo sedang "lihat sebagai pengguna": fitur demo disembunyikan */ viewAs?: boolean }
   counters: { tx: number; ticket: number; rental: number }
 }

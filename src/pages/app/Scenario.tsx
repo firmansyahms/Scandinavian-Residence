@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Briefcase, Building2, GraduationCap, Scale, UserPlus } from 'lucide-react'
 import { Alert, Card, CardBody, PageHeader } from '@/components/ui'
 import { useStore } from '@/store/store'
-import { switchRole } from '@/store/actions'
+import { demoTools, switchRole } from '@/store/actions'
 import type { Role } from '@/store/types'
 import { cn } from '@/lib/utils'
 import { DEMO_ACCOUNT } from '@/config/app'
@@ -80,7 +80,7 @@ export function ScenarioSteps({ onNavigate }: { onNavigate?: () => void }) {
 
 export default function Scenario() {
   const { state } = useStore()
-  if (!state.session.demoMode)
+  if (!demoTools(state))
     return (
       <div className="mx-auto max-w-3xl">
         <PageHeader title="Skenario Demo" />

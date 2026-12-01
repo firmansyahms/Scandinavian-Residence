@@ -91,6 +91,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (keepSession && seed.users.some((u) => u.id === keepSession)) {
       seed.session.userId = keepSession
       seed.session.demoMode = ref.current.session.demoMode
+      seed.session.viewAs = ref.current.session.viewAs
     }
     ref.current = seed
     setState(seed)

@@ -101,6 +101,7 @@ export function startLogin(s: DemoState, userId: string, demo = false) {
   const u = getUser(s, userId)
   if (!u) return
   s.session.demoMode = demo
+  s.session.viewAs = false
   // Akun demo: mulai dari akun contoh bawaan untuk tiap peran.
   if (demo) s.session.activeByRole = { ...DEMO_ACCOUNT.usersByRole }
   s.session.userId = u.id
@@ -120,7 +121,7 @@ export function switchableAccounts(s: DemoState, role: Role) {
 
 /** Ganti peran: hanya untuk akun demo. Memakai akun terakhir yang dipilih untuk peran itu. */
 export function switchRole(s: DemoState, role: Role) {
-  if (!s.session.demoMode) return
+  if (!demoTools(s)) return
   markSeen(s)
   const last = getUser(s, s.session.activeByRole[role] ?? '')
   const id = last && last.role === role && isReadyAccount(last) ? last.id : DEMO_ACCOUNT.usersByRole[role]
@@ -129,7 +130,7 @@ export function switchRole(s: DemoState, role: Role) {
 
 /** Ganti ke akun lain dengan peran yang sama (akun demo saja). */
 export function switchAccount(s: DemoState, userId: string) {
-  if (!s.session.demoMode) return
+  if (!demoTools(s)) return
   const u = getUser(s, userId)
   if (!u || !isReadyAccount(u)) return
   markSeen(s)
@@ -158,10 +159,22 @@ export function createDemoAccount(s: DemoState, data: { role: Exclude<Role, 'per
   return id
 }
 
+/** Akun demo: tampilkan aplikasi persis seperti pengguna asli (sembunyikan fitur demo), atau kembali. */
+export function setViewAs(s: DemoState, on: boolean) {
+  if (!s.session.demoMode) return
+  s.session.viewAs = on
+}
+
+/** Fitur khusus demo (ganti peran/akun, skenario, reset) tampil? */
+export function demoTools(s: DemoState) {
+  return !!s.session.demoMode && !s.session.viewAs
+}
+
 export function logout(s: DemoState) {
   markSeen(s)
   s.session.userId = null
   s.session.demoMode = false
+  s.session.viewAs = false
   s.session.pendingOtp = false
 }
 

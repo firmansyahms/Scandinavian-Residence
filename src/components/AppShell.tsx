@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookOpenCheck, Check, ChevronDown, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, Plus, MessagesSquare, RotateCcw, ShieldCheck, Ticket, UserRound, Users, Wallet, X } from 'lucide-react'
+import { Bell, BookOpenCheck, Check, ChevronDown, Eye, EyeOff, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, Plus, MessagesSquare, RotateCcw, ShieldCheck, Ticket, UserRound, Users, Wallet, X } from 'lucide-react'
 import { Logo } from './common'
 import { ThemeToggle } from '@/lib/theme'
 import { Button, Dialog, Field, Input } from './ui'
 import { useToast } from './common'
 import { useStore } from '@/store/store'
-import { createDemoAccount, findAccount, isDemoAccount, logout, pendingDataRequests, markAllRead, switchAccount, switchableAccounts, switchRole } from '@/store/actions'
+import { createDemoAccount, demoTools, findAccount, isDemoAccount, logout, setViewAs, pendingDataRequests, markAllRead, switchAccount, switchableAccounts, switchRole } from '@/store/actions'
 import { ROLE_LABEL, type DemoState, type Role, type User } from '@/store/types'
 import { billStatus } from '@/store/derive'
 import { nextAction, visibleRentals } from '@/pages/app/helpers'
@@ -88,7 +88,7 @@ export function RoleSwitcher({ className }: { className?: string }) {
   const nav = useNavigate()
   const toast = useToast()
   // Hanya akun demo yang bisa berpindah peran.
-  if (!me || !state.session.demoMode) return null
+  if (!me || !demoTools(state)) return null
   const roles: Role[] = ['mahasiswa', 'pemilik', 'mediasi', 'perusahaan']
   return (
     <div className={cn('flex items-center gap-2', className)}>
@@ -284,7 +284,7 @@ function AccountMenu({ onLogout }: { onLogout: () => void }) {
   }, [open])
 
   if (!me) return null
-  const demo = !!state.session.demoMode
+  const demo = demoTools(state)
   const accounts = demo ? switchableAccounts(state, me.role) : []
   // Akun demo boleh menambah akun Mahasiswa / Pemilik Kos / Tim Mediasi (bukan Tim Perusahaan)
   const canAdd = demo && me.role !== 'perusahaan'
@@ -392,9 +392,39 @@ function AccountMenu({ onLogout }: { onLogout: () => void }) {
   )
 }
 
+/** Tombol di sebelah dark mode (akun demo saja): "lihat sebagai pengguna" <-> mode demo. */
+function ViewAsToggle() {
+  const { me, state, act } = useStore()
+  const toast = useToast()
+  if (!me || !state.session.demoMode) return null
+  const on = !!state.session.viewAs
+  const label = on ? 'Kembali ke mode akun demo' : `Lihat sebagai ${ROLE_LABEL[me.role]} (tanpa fitur demo)`
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        act((s) => setViewAs(s, !on))
+        toast(on ? 'Kembali ke mode akun demo.' : `Mode lihat: tampilan persis seperti ${ROLE_LABEL[me.role]} asli.`)
+      }}
+      aria-pressed={on}
+      aria-label={label}
+      title={label}
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-xl p-2.5 text-sm font-semibold transition-colors active:scale-95',
+        on ? 'bg-fjord text-onaccent hover:bg-fjord-dark sm:px-3' : 'text-ink hover:bg-subtle',
+      )}
+    >
+      {on ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
+      {on && <span className="hidden sm:inline">Mode lihat</span>}
+    </button>
+  )
+}
+
 export default function AppShell() {
   const { me, act, reset, state } = useStore()
-  const demoMode = !!state.session.demoMode
+  // Fitur demo tampil hanya di akun demo yang tidak sedang "lihat sebagai pengguna"
+  const demoMode = demoTools(state)
+  const viewAs = !!state.session.demoMode && !!state.session.viewAs
   const nav = useNavigate()
   const toast = useToast()
   const loc = useLocation()
@@ -466,6 +496,7 @@ export default function AppShell() {
                   <BookOpenCheck className="h-4 w-4" /> Skenario
                 </Button>
               )}
+              <ViewAsToggle />
               <ThemeToggle />
               <Notifications />
               <AccountMenu onLogout={doLogout} />
@@ -474,6 +505,28 @@ export default function AppShell() {
           {demoMode && (
             <div className="border-t border-line px-4 py-2 md:hidden">
               <RoleSwitcher className="justify-center" />
+            </div>
+          )}
+          {viewAs && (
+            <div className="motion-ok animate-slide-down border-t border-fjord/30 bg-fjord-light/70">
+              <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-1.5 text-xs sm:px-6 sm:text-sm lg:px-8">
+                <span className="flex min-w-0 items-center gap-1.5 text-fjord">
+                  <Eye className="h-4 w-4 shrink-0" aria-hidden />
+                  <span className="truncate">
+                    Melihat sebagai <strong>{me.name}</strong> ({ROLE_LABEL[me.role]}), persis seperti pengguna asli
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    act((s) => setViewAs(s, false))
+                    toast('Kembali ke mode akun demo.')
+                  }}
+                  className="shrink-0 rounded-lg bg-fjord px-2.5 py-1 font-semibold text-onaccent hover:bg-fjord-dark"
+                >
+                  Kembali ke mode demo
+                </button>
+              </div>
             </div>
           )}
         </header>
