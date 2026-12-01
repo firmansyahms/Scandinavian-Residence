@@ -78,6 +78,13 @@
   .theme-anim, .theme-anim *, .theme-anim *::before, .theme-anim *::after {
     transition: background-color .35s ease, border-color .35s ease, color .35s ease, fill .35s ease !important;
   }
+  /* Animasi ganti tema ala Magic UI AnimatedThemeToggler: matikan crossfade bawaan View Transition,
+     lingkaran reveal-nya dijalankan dari JS (lihat ThemeToggle di src/lib/theme.tsx). */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
   h1, h2, h3, h4 { @apply tracking-tight; }
   :focus { outline: none; }
   :focus-visible {
