@@ -85,47 +85,62 @@ export default function KosAll() {
         </p>
 
         {/* ---------- Filter ---------- */}
-        <div className="sticky top-[57px] z-20 -mx-4 mt-6 border-y border-line/70 bg-bg/90 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <div className="flex flex-wrap items-center gap-2">
-              <Select aria-label="Kota" value={place ? '' : city} onChange={(e) => update({ kota: e.target.value || undefined, lokasi: undefined, urut: undefined })} className="h-10 w-44">
-                <option value="">Semua kota</option>
-                {cityCounts.map(([c, n]) => (
-                  <option key={c} value={c}>
-                    {c} ({n})
-                  </option>
-                ))}
-              </Select>
-              <button type="button" onClick={() => setPickerOpen(true)} className="inline-flex h-10 max-w-[16rem] items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-sm transition-colors hover:border-fjord/50">
-                <MapPin className="h-4 w-4 shrink-0 text-fjord" aria-hidden />
-                <span className={cn('truncate', place ? 'font-semibold text-ink' : 'text-muted')}>{place ? place.short : 'Kampus / area / stasiun'}</span>
+        <div className="sticky top-[57px] z-20 -mx-4 mt-6 border-y border-line/70 bg-bg/90 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:p-4">
+          {/* Baris 1: lokasi (kiri) + urutan (kanan) */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Select aria-label="Kota" value={place ? '' : city} onChange={(e) => update({ kota: e.target.value || undefined, lokasi: undefined, urut: undefined })} className="h-10 w-full sm:w-44">
+              <option value="">Semua kota</option>
+              {cityCounts.map(([c, n]) => (
+                <option key={c} value={c}>
+                  {c} ({n})
+                </option>
+              ))}
+            </Select>
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              className="inline-flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-sm transition-colors hover:border-fjord/50 sm:w-60 sm:flex-none"
+            >
+              <MapPin className="h-4 w-4 shrink-0 text-fjord" aria-hidden />
+              <span className={cn('truncate', place ? 'font-semibold text-ink' : 'text-muted')}>{place ? place.short : 'Kampus / area / stasiun'}</span>
+            </button>
+            {(place || city || facility) && (
+              <button type="button" onClick={() => setParams({}, { replace: true })} className="inline-flex h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-muted transition-colors hover:bg-subtle hover:text-ink">
+                <X className="h-4 w-4" /> Reset
               </button>
-              {(place || city || facility) && (
-                <button type="button" onClick={() => setParams({}, { replace: true })} className="inline-flex h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-muted hover:text-ink">
-                  <X className="h-4 w-4" /> Reset
-                </button>
-              )}
+            )}
+            <div className="ml-auto flex w-full items-center gap-2 sm:w-auto">
+              <span className="hidden text-sm text-muted md:inline">Urutkan</span>
+              <Select aria-label="Urutkan" value={sort} onChange={(e) => update({ urut: e.target.value })} className="h-10 w-full sm:w-52">
+                <option value="rekomendasi">Rekomendasi</option>
+                <option value="termurah">Harga termurah</option>
+                <option value="termahal">Harga termahal</option>
+                {canNearest && <option value="terdekat">Terdekat dari {place!.short}</option>}
+              </Select>
             </div>
-            <div className="flex flex-1 flex-wrap items-center gap-2" role="group" aria-label="Filter fasilitas">
-              <SlidersHorizontal className="hidden h-4 w-4 text-muted lg:block" aria-hidden />
+          </div>
+
+          {/* Baris 2: fasilitas, satu baris (bisa digeser di layar sempit) */}
+          <div className="mt-3 flex items-center gap-2 border-t border-line/70 pt-3">
+            <span className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-muted">
+              <SlidersHorizontal className="h-4 w-4" aria-hidden /> Fasilitas
+            </span>
+            <div className="-mr-4 flex flex-1 gap-2 overflow-x-auto pr-4 [scrollbar-width:none] sm:mr-0 sm:pr-0" role="group" aria-label="Filter fasilitas">
               {FILTERS.map((f) => (
                 <button
                   key={f}
                   type="button"
                   aria-pressed={facility === f}
                   onClick={() => update({ fasilitas: facility === f ? undefined : f })}
-                  className={cn('h-9 rounded-full border px-3.5 text-sm font-medium transition-colors', facility === f ? 'border-fjord bg-fjord-light text-fjord' : 'border-line bg-card text-muted hover:text-ink')}
+                  className={cn(
+                    'h-8 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors',
+                    facility === f ? 'border-fjord bg-fjord-light text-fjord' : 'border-line bg-card text-muted hover:border-fjord/40 hover:text-ink',
+                  )}
                 >
                   {f}
                 </button>
               ))}
             </div>
-            <Select aria-label="Urutkan" value={sort} onChange={(e) => update({ urut: e.target.value })} className="h-10 lg:w-48">
-              <option value="rekomendasi">Rekomendasi</option>
-              <option value="termurah">Harga termurah</option>
-              <option value="termahal">Harga termahal</option>
-              {canNearest && <option value="terdekat">Terdekat dari {place!.short}</option>}
-            </Select>
           </div>
         </div>
 
