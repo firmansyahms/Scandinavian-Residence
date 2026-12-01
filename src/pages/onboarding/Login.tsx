@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { AtSign } from 'lucide-react'
 import { AuthLayout } from './AuthLayout'
-import { Button, Field, Input } from '@/components/ui'
+import { Alert, Button, Field, Input } from '@/components/ui'
 import { useStore } from '@/store/store'
 import { findAccount, startLogin } from '@/store/actions'
 
 export default function Login() {
   const { act, state } = useStore()
   const nav = useNavigate()
+  // Pesan dari halaman lain (mis. detail kos) yang mengarahkan ke sini.
+  const notice = (useLocation().state as { notice?: string } | null)?.notice
   const [ident, setIdent] = useState('')
   const [err, setErr] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -27,6 +29,11 @@ export default function Login() {
 
   return (
     <AuthLayout variant="masuk" title="Masuk ke akunmu" description="Gunakan email atau nomor HP yang terdaftar. Kami akan mengirim kode OTP.">
+      {notice && (
+        <Alert tone="info" className="mb-5">
+          {notice}
+        </Alert>
+      )}
       <form onSubmit={submit} noValidate className="space-y-5">
         <Field label="Email atau nomor HP" htmlFor="ident" error={err} required>
           <div className="relative">

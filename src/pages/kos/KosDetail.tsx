@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, BadgeCheck, CheckCircle2, GraduationCap, Lock, LogIn, MapPin, ShieldCheck, TrainFront, UserPlus } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, CheckCircle2, GraduationCap, Lock, MapPin, ShieldCheck, TrainFront } from 'lucide-react'
 import { formatKm, placeById } from '@/config/locations'
-import { Alert, Badge, Button, ButtonLink, Card, CardBody, CardHeader, Dialog, Money } from '@/components/ui'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Money } from '@/components/ui'
 import { Photo, useToast } from '@/components/common'
 import { SiteFooter, SiteHeader } from '../Landing'
 import NotFound from '../NotFound'
@@ -25,7 +25,6 @@ export default function KosDetail() {
   // Dari kartu flash sale (?kamar=...): langsung pilih kamar itu jika masih tersedia.
   const wanted = prop?.rooms.find((r) => r.id === params.get('kamar') && !isRoomTaken(state, prop.id, r.name))
   const [roomId, setRoomId] = useState(wanted?.id ?? firstFree?.id ?? '')
-  const [askLogin, setAskLogin] = useState(false)
 
   if (!prop) return <NotFound />
   const owner = state.users.find((u) => u.id === prop.ownerId)
@@ -37,8 +36,12 @@ export default function KosDetail() {
   const checkout = () => {
     if (!room || roomTaken) return toast('Pilih kamar yang masih tersedia dulu.', 'error')
     if (!me) {
+      // Belum login: simpan tujuan lalu langsung ke halaman masuk. Setelah OTP/onboarding
+      // selesai, pengguna otomatis kembali ke formulir pengajuan dengan kamar ini terpilih.
       setReturnTo(target)
-      setAskLogin(true)
+      nav('/masuk', {
+        state: { notice: `Masuk dulu untuk mengajukan sewa ${room.name} di ${prop.name}. Setelah masuk, kamu langsung kembali ke formulir pengajuan.` },
+      })
       return
     }
     if (me.role !== 'mahasiswa') return toast('Pengajuan sewa hanya untuk akun mahasiswa.', 'error')
@@ -174,25 +177,6 @@ export default function KosDetail() {
         </div>
       </main>
       <SiteFooter />
-
-      <Dialog
-        open={askLogin}
-        onClose={() => setAskLogin(false)}
-        title="Masuk dulu untuk melanjutkan"
-        description={room ? `Untuk mengajukan sewa ${room.name} di ${prop.name}, kamu perlu masuk dengan akun mahasiswa yang sudah terverifikasi.` : undefined}
-        footer={
-          <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <ButtonLink to="/daftar" variant="outline">
-              <UserPlus className="h-4 w-4" /> Daftar akun
-            </ButtonLink>
-            <ButtonLink to="/masuk" data-autofocus>
-              <LogIn className="h-4 w-4" /> Masuk
-            </ButtonLink>
-          </div>
-        }
-      >
-        <p className="text-sm text-muted">Setelah masuk, kamu akan langsung kembali ke formulir pengajuan dengan kamar ini sudah terpilih.</p>
-      </Dialog>
     </div>
   )
 }
