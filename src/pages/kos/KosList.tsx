@@ -12,7 +12,7 @@ import { SiteFooter, SiteHeader } from '../Landing'
 import { useStore } from '@/store/store'
 import { isRoomTaken } from '@/store/derive'
 import type { DemoState, Property } from '@/store/types'
-import { FLASH_SALE, VOUCHERS, discounted, flashSaleEnd, type Voucher } from '@/config/promos'
+import { CLAIM_KEY, FLASH_SALE, VOUCHERS, discounted, flashSaleEnd, readClaimed, type Voucher } from '@/config/promos'
 import { PHOTOS } from '@/lib/images'
 import { rupiah } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -335,14 +335,6 @@ function FlashSale() {
 // =====================================================================
 // Voucher / tiket promo
 // =====================================================================
-const CLAIM_KEY = 'sr:voucher-claimed'
-function readClaimed(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(CLAIM_KEY) ?? '[]')
-  } catch {
-    return []
-  }
-}
 
 const TICKET_TONE: Record<Voucher['tone'], string> = {
   fjord: 'bg-fjord text-onaccent',

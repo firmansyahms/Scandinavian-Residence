@@ -155,6 +155,8 @@ export interface RentalDraft {
   months: number
   rent: number
   deposit: number
+  discounts?: { label: string; amount: number }[]
+  voucherCode?: string
   rules: string[]
 }
 
@@ -176,7 +178,7 @@ export function createRental(s: DemoState, studentId: string, d: RentalDraft) {
     id, code: `SR-${new Date().getFullYear()}-${String(s.counters.rental).padStart(4, '0')}`,
     studentId, ownerId: d.ownerId, propertyId: d.propertyId, propertyName: d.propertyName, address: d.address, roomName: d.roomName,
     invitedOwner: d.invitedOwner, photo: prop?.photo ?? PHOTOS.room5, startDate: d.startDate, months: d.months, rent: d.rent, deposit: d.deposit,
-    rules: d.rules, status: 'menunggu_persetujuan', firstRent: 'belum', depositState: 'belum', bills: buildBills(d.startDate, d.months, d.rent, id),
+    discounts: d.discounts, voucherCode: d.voucherCode, rules: d.rules, status: 'menunggu_persetujuan', firstRent: 'belum', depositState: 'belum', bills: buildBills(d.startDate, d.months, d.rent, id),
     log: [], createdAt: now(),
   }
   s.rentals.unshift(r)
@@ -215,7 +217,7 @@ export function requestChange(s: DemoState, rid: string, ownerId: string, note: 
 
 export function payInitial(s: DemoState, rid: string, method: string) {
   const r = getRental(s, rid)
-  const b = initialPaymentBreakdown(r.rent, r.deposit)
+  const b = initialPaymentBreakdown(r.rent, r.deposit, r.discounts)
   const txId = newTx(s, {
     rentalId: rid, type: 'pembayaran_awal', amount: b.total, breakdown: b.items, position: 'escrow', method,
     fromName: getUser(s, r.studentId)?.name ?? 'Mahasiswa', toName: ESCROW, studentId: r.studentId, ownerId: r.ownerId,
@@ -277,7 +279,7 @@ export function confirmCheckin(s: DemoState, rid: string, ownerId: string) {
 export function reportMismatch(s: DemoState, rid: string, reason: string) {
   const r = getRental(s, rid)
   const init = s.transactions.find((t) => t.rentalId === rid && t.type === 'pembayaran_awal')
-  const total = init?.amount ?? initialPaymentBreakdown(r.rent, r.deposit).total
+  const total = init?.amount ?? initialPaymentBreakdown(r.rent, r.deposit, r.discounts).total
   r.status = 'dibatalkan_dana_kembali'
   r.firstRent = 'dikembalikan'
   r.depositState = 'dikembalikan'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, BadgeCheck, CheckCircle2, GraduationCap, Lock, MapPin, ShieldCheck, TrainFront } from 'lucide-react'
+import { ArrowLeft, BadgeCheck, CheckCircle2, GraduationCap, Lock, MapPin, ShieldCheck, TrainFront, Zap } from 'lucide-react'
 import { formatKm, placeById } from '@/config/locations'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Money } from '@/components/ui'
 import { Photo, useToast } from '@/components/common'
@@ -10,6 +10,7 @@ import { useStore } from '@/store/store'
 import { isRoomTaken } from '@/store/derive'
 import { DEFAULT_RULES } from '@/store/seed'
 import { initialPaymentBreakdown } from '@/config/fees'
+import { discounted, flashDiscount, flashFor } from '@/config/promos'
 import { rupiah } from '@/lib/format'
 import { setReturnTo } from '@/lib/returnTo'
 import { cn } from '@/lib/utils'
@@ -30,7 +31,8 @@ export default function KosDetail() {
   const owner = state.users.find((u) => u.id === prop.ownerId)
   const room = prop.rooms.find((r) => r.id === roomId)
   const roomTaken = room ? isRoomTaken(state, prop.id, room.name) : true
-  const est = room ? initialPaymentBreakdown(room.price, room.deposit) : undefined
+  const flash = room ? flashDiscount(prop.id, room.id, room.price) : undefined
+  const est = room ? initialPaymentBreakdown(room.price, room.deposit, flash ? [flash] : []) : undefined
   const target = room ? `/app/sewa/baru?kos=${prop.id}&kamar=${room.id}` : '/app/sewa/baru'
 
   const checkout = () => {
@@ -96,6 +98,7 @@ export default function KosDetail() {
                   {prop.rooms.map((r) => {
                     const taken = isRoomTaken(state, prop.id, r.name)
                     const sel = r.id === roomId
+                    const fs = flashFor(prop.id, r.id)
                     return (
                       <button
                         key={r.id}
@@ -117,6 +120,11 @@ export default function KosDetail() {
                           <Money value={r.price} />
                           <span className="text-sm font-normal text-muted">/bulan</span>
                         </span>
+                        {fs && !taken && (
+                          <span className="flex items-center gap-1 text-xs font-semibold text-danger">
+                            <Zap className="h-3.5 w-3.5 fill-current" aria-hidden /> Flash sale −{fs.pct}%: bulan pertama {rupiah(discounted(r.price, fs.pct))}
+                          </span>
+                        )}
                         <span className="block text-xs text-muted">Deposit {rupiah(r.deposit)}</span>
                         <span className="mt-3 flex flex-wrap gap-1.5">
                           {r.facilities.map((f) => (
@@ -152,8 +160,8 @@ export default function KosDetail() {
                   <dl className="divide-y divide-line text-sm">
                     {est.items.map((i) => (
                       <div key={i.label} className="flex justify-between py-2">
-                        <dt className="text-muted">{i.label}</dt>
-                        <dd className="font-medium tabular-nums">{rupiah(i.amount)}</dd>
+                        <dt className={i.amount < 0 ? 'font-medium text-success' : 'text-muted'}>{i.label}</dt>
+                        <dd className={cn('font-medium tabular-nums', i.amount < 0 && 'text-success')}>{rupiah(i.amount)}</dd>
                       </div>
                     ))}
                     <div className="flex justify-between pt-3">
@@ -169,7 +177,7 @@ export default function KosDetail() {
                 </Button>
                 <p className="mt-3 flex items-start gap-2 text-xs text-muted">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
-                  Belum ada uang yang dibayar. Pemilik meninjau perjanjian dulu, lalu dana dibayar ke rekening escrow.
+                  Belum ada uang yang dibayar. Pemilik meninjau perjanjian dulu, lalu dana dibayar ke rekening escrow. Punya voucher? Masukkan kodenya di formulir pengajuan.
                 </p>
               </CardBody>
             </Card>

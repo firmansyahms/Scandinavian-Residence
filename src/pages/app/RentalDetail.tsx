@@ -52,6 +52,11 @@ export default function RentalDetail() {
                 <li>
                   Sewa <strong>{rupiah(r.rent)}</strong> per bulan. Deposit <strong>{rupiah(r.deposit)}</strong> ditahan di rekening escrow {PARTNER_PJP} dan dikembalikan saat pindah.
                 </li>
+                {r.discounts && r.discounts.length > 0 && (
+                  <li>
+                    Promo: {r.discounts.map((d) => `${d.label} (−${rupiah(d.amount)})`).join(', ')} pada pembayaran awal. Potongan ditanggung Scandinavian Residence, pemilik tetap menerima sewa penuh.
+                  </li>
+                )}
                 <li>Sewa bulan pertama baru diteruskan ke pemilik setelah check-in dan checklist kondisi kamar dikonfirmasi kedua pihak.</li>
                 <li>
                   Biaya: mahasiswa membayar biaya perlindungan {rupiah(FEES.protectionFee)} sekali; pemilik membayar biaya layanan {rupiah(FEES.monthlyServiceFee)} tiap sewa diteruskan.
@@ -202,7 +207,7 @@ function ActionPanel({ r }: { r: Rental }) {
     setErr(undefined)
   }
   const base = `/app/sewa/${r.id}`
-  const init = initialPaymentBreakdown(r.rent, r.deposit)
+  const init = initialPaymentBreakdown(r.rent, r.deposit, r.discounts)
 
   let panel: React.ReactNode = null
 

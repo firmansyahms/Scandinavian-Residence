@@ -157,6 +157,9 @@ export interface Rental {
   months: number
   rent: number
   deposit: number
+  /** Potongan promo pada pembayaran awal (flash sale / voucher) */
+  discounts?: { label: string; amount: number }[]
+  voucherCode?: string
   rules: string[]
   status: RentalStatus
   firstRent: FundState

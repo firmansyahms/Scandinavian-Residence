@@ -49,13 +49,21 @@ export const FEE_TABLE: FeeRow[] = [
   },
 ]
 
-export function initialPaymentBreakdown(rent: number, deposit: number) {
+/** Potongan promo pada pembayaran awal. `amount` positif = besar potongan. */
+export interface Discount {
+  label: string
+  amount: number
+}
+
+export function initialPaymentBreakdown(rent: number, deposit: number, discounts: Discount[] = []) {
   const items = [
     { label: 'Sewa bulan pertama', amount: rent },
     { label: 'Deposit (ditahan di escrow)', amount: deposit },
     { label: 'Biaya perlindungan', amount: FEES.protectionFee },
+    ...discounts.map((d) => ({ label: d.label, amount: -d.amount })),
   ]
-  return { items, total: items.reduce((s, i) => s + i.amount, 0) }
+  const discount = discounts.reduce((s, d) => s + d.amount, 0)
+  return { items, discount, total: items.reduce((s, i) => s + i.amount, 0) }
 }
 
 export function monthlyPaymentBreakdown(rent: number) {

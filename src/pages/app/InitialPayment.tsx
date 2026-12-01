@@ -41,7 +41,7 @@ export default function InitialPayment() {
       </div>
     )
   }
-  const b = initialPaymentBreakdown(r.rent, r.deposit)
+  const b = initialPaymentBreakdown(r.rent, r.deposit, r.discounts)
   return (
     <div>
       <PageHeader back={back} title="Pembayaran awal ke escrow" description={`${r.propertyName} · ${r.roomName} · mulai ${tanggal(r.startDate)}`} />
@@ -62,6 +62,9 @@ export default function InitialPayment() {
               <li>• <strong className="text-ink">Deposit ({rupiah(r.deposit)})</strong> tetap ditahan sampai kamu pindah, lalu dikembalikan berdasarkan foto kondisi saat masuk dan keluar.</li>
               <li>• <strong className="text-ink">Kamar fiktif atau tidak sesuai?</strong> Laporkan saat check-in dan seluruh dana dikembalikan ke kamu.</li>
               <li>• Biaya perlindungan dipakai untuk layanan escrow, verifikasi, dan mediasi.</li>
+              {b.discount > 0 && (
+                <li>• <strong className="text-ink">Potongan promo ({rupiah(b.discount)})</strong> ditanggung Scandinavian Residence. Pemilik tetap menerima sewa penuh.</li>
+              )}
             </ul>
           </>
         }
