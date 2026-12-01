@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Building2, CheckCircle2, GraduationCap, Headset, Lock, Mail, Menu,
-  Ghost, Scissors, Send, X, Clock, UserPlus, UserCheck, Scale, LayoutDashboard, ShieldCheck, BadgeCheck, KeyRound, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, LogOut, UserRound, Home, MessageSquareWarning, MessagesSquare,
+  Ghost, Scissors, Send, X, Clock, UserPlus, UserCheck, Scale, LayoutDashboard, ShieldCheck, BadgeCheck, KeyRound, ArrowRight, ChevronDown, ChevronLeft, Search, ChevronRight, LogOut, UserRound, Home, MessageSquareWarning, MessagesSquare,
 } from 'lucide-react'
 import { useStore } from '@/store/store'
 import { logout } from '@/store/actions'
@@ -416,6 +416,8 @@ function HeroCarousel({ total }: { total: number }) {
 
 export default function Landing() {
   const sample = initialPaymentBreakdown(FEES.sampleRent, FEES.sampleDeposit)
+  // Sudah login: ajakan "Daftar" diganti tombol yang relevan (Cari Kos / Dasbor).
+  const { me } = useStore()
   useHashScroll()
 
   return (
@@ -447,9 +449,15 @@ export default function Landing() {
               ))}
             </ul>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink to="/daftar" size="lg">
-                Daftar Sekarang
-              </ButtonLink>
+              {me ? (
+                <ButtonLink to="/kos" size="lg">
+                  <Search className="h-5 w-5" /> Cari Kos
+                </ButtonLink>
+              ) : (
+                <ButtonLink to="/daftar" size="lg">
+                  Daftar Sekarang
+                </ButtonLink>
+              )}
               <Link to="/bantuan/cara-kerja" className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-card px-6 font-semibold text-ink transition-all duration-200 hover:-translate-y-px hover:bg-bg active:scale-[0.97]">
                 Lihat Cara Kerja
               </Link>
@@ -523,10 +531,12 @@ export default function Landing() {
                       </li>
                     ))}
                   </ul>
+                  {!me && (
                   <Link to="/daftar" className={cn('group mt-auto flex items-center justify-between border-t border-line px-6 py-4 text-sm font-semibold transition-colors hover:bg-bg', col.tone === 'fjord' ? 'text-fjord' : 'text-wood-ink')}>
                     {col.cta}
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden />
                   </Link>
+                  )}
                 </Card>
               </Reveal>
             ))}
@@ -578,16 +588,33 @@ export default function Landing() {
           <Card className="relative flex flex-col items-start justify-between gap-6 overflow-hidden p-8 sm:flex-row sm:items-center sm:p-10">
             <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 animate-float rounded-full bg-sage-light opacity-70 blur-2xl" aria-hidden />
             <div>
-              <h2 className="text-2xl font-bold">Siap sewa kos tanpa was-was?</h2>
-              <p className="mt-1 text-muted">Daftar gratis sebagai mahasiswa atau pemilik kos. Dana sewa dan deposit aman di escrow sampai semuanya sesuai.</p>
+              <h2 className="text-2xl font-bold">{me ? 'Lanjutkan sewa kosmu' : 'Siap sewa kos tanpa was-was?'}</h2>
+              <p className="mt-1 text-muted">
+                {me
+                  ? 'Cari kamar terverifikasi atau pantau sewa, pembayaran, dan deposit kamu di dasbor.'
+                  : 'Daftar gratis sebagai mahasiswa atau pemilik kos. Dana sewa dan deposit aman di escrow sampai semuanya sesuai.'}
+              </p>
             </div>
             <div className="relative flex flex-col gap-2 sm:flex-row">
-              <ButtonLink to="/masuk" size="lg" variant="outline">
-                Sudah punya akun? Masuk
-              </ButtonLink>
-              <ButtonLink to="/daftar" size="lg">
-                <UserPlus className="h-5 w-5" /> Daftar sekarang
-              </ButtonLink>
+              {me ? (
+                <>
+                  <ButtonLink to="/app" size="lg" variant="outline">
+                    <LayoutDashboard className="h-5 w-5" /> Buka Dasbor
+                  </ButtonLink>
+                  <ButtonLink to="/kos" size="lg">
+                    <Search className="h-5 w-5" /> Cari Kos
+                  </ButtonLink>
+                </>
+              ) : (
+                <>
+                  <ButtonLink to="/masuk" size="lg" variant="outline">
+                    Sudah punya akun? Masuk
+                  </ButtonLink>
+                  <ButtonLink to="/daftar" size="lg">
+                    <UserPlus className="h-5 w-5" /> Daftar sekarang
+                  </ButtonLink>
+                </>
+              )}
             </div>
           </Card>
           </Reveal>
