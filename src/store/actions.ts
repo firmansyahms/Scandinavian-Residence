@@ -89,7 +89,14 @@ export function findAccount(s: DemoState, identifier: string) {
 }
 
 /** Mulai login akun yang sudah ada: wajib verifikasi OTP dulu. */
+/** Catat "terakhir online" untuk akun yang sedang dipakai sebelum ditinggalkan. */
+function markSeen(s: DemoState) {
+  const cur = s.session.userId ? getUser(s, s.session.userId) : undefined
+  if (cur) cur.lastSeenAt = now()
+}
+
 export function startLogin(s: DemoState, userId: string, demo = false) {
+  markSeen(s)
   const u = getUser(s, userId)
   if (!u) return
   s.session.demoMode = demo
@@ -113,6 +120,7 @@ export function switchableAccounts(s: DemoState, role: Role) {
 /** Ganti peran: hanya untuk akun demo. Memakai akun terakhir yang dipilih untuk peran itu. */
 export function switchRole(s: DemoState, role: Role) {
   if (!s.session.demoMode) return
+  markSeen(s)
   const last = getUser(s, s.session.activeByRole[role] ?? '')
   const id = last && last.role === role && isReadyAccount(last) ? last.id : DEMO_ACCOUNT.usersByRole[role]
   if (getUser(s, id)) s.session.userId = id
@@ -123,11 +131,13 @@ export function switchAccount(s: DemoState, userId: string) {
   if (!s.session.demoMode) return
   const u = getUser(s, userId)
   if (!u || !isReadyAccount(u)) return
+  markSeen(s)
   s.session.userId = u.id
   s.session.activeByRole[u.role] = u.id
 }
 
 export function logout(s: DemoState) {
+  markSeen(s)
   s.session.userId = null
   s.session.demoMode = false
   s.session.pendingOtp = false

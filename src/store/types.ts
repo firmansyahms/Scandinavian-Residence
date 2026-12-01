@@ -51,6 +51,8 @@ export interface User {
   isDemo?: boolean
   /** Data pribadi sudah dihapus/dianonimkan oleh Tim Perusahaan */
   deletedAt?: string
+  /** Terakhir online: dicatat saat akun ditinggalkan (keluar, ganti akun, ganti peran) */
+  lastSeenAt?: string
 }
 
 /** Permintaan hak subjek data (UU PDP). Permintaan hapus diproses Tim Perusahaan. */

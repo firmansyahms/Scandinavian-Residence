@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Building2, CircleDollarSign, Download, Home, MessageSquareWarning, ShieldCheck, Trash2, UserX, Users } from 'lucide-react'
-import { Alert, Badge, Button, Card, CardBody, CardHeader, Dialog, EmptyState, Field, PageHeader, Textarea } from '@/components/ui'
+import { ArrowRight, Building2, CircleDollarSign, Download, GraduationCap, Home, MessageSquareWarning, Scale, Search, ShieldCheck, Trash2, UserX, Users } from 'lucide-react'
+import { Alert, Badge, Button, Card, CardBody, CardHeader, Dialog, EmptyState, Field, Input, PageHeader, Select, Textarea } from '@/components/ui'
 import { useToast } from '@/components/common'
 import { useStore } from '@/store/store'
 import { decideDataRequest, isReadyAccount, pendingDataRequests, type DataRequestRef } from '@/store/actions'
@@ -226,43 +226,176 @@ export function DataRequestsPage() {
 // ---------------------------------------------------------------------
 // Daftar pengguna
 // ---------------------------------------------------------------------
+type Kind = 'mahasiswa' | 'pemilik' | 'mediasi' | 'dihapus'
+type AccountStatus = 'online' | 'aktif' | 'tidak_aktif' | 'belum_aktif' | 'dihapus'
+
+/** Tidak online lebih lama dari ini = "Tidak aktif" */
+const INACTIVE_DAYS = 30
+
+const KIND_META: Record<Kind, { label: string; icon: typeof Users; avatar: string; badge: 'info' | 'wood' | 'neutral' | 'danger' }> = {
+  mahasiswa: { label: 'Mahasiswa', icon: GraduationCap, avatar: 'bg-fjord-light text-fjord', badge: 'info' },
+  pemilik: { label: 'Pemilik Kos', icon: Building2, avatar: 'bg-wood-light text-wood-ink', badge: 'wood' },
+  mediasi: { label: 'Tim Mediasi', icon: Scale, avatar: 'bg-sage-light text-success', badge: 'neutral' },
+  dihapus: { label: 'Dihapus', icon: UserX, avatar: 'bg-subtle text-muted', badge: 'danger' },
+}
+
+const STATUS_META: Record<AccountStatus, { label: string; dot: string; text: string }> = {
+  online: { label: 'Sedang online', dot: 'bg-success', text: 'text-success' },
+  aktif: { label: 'Aktif', dot: 'bg-success', text: 'text-success' },
+  tidak_aktif: { label: 'Tidak aktif', dot: 'bg-warning', text: 'text-warning' },
+  belum_aktif: { label: 'Belum aktif', dot: 'bg-muted', text: 'text-muted' },
+  dihapus: { label: 'Dihapus', dot: 'bg-danger', text: 'text-danger' },
+}
+
+function kindOf(u: User): Kind {
+  if (u.deletedAt) return 'dihapus'
+  return u.role === 'pemilik' ? 'pemilik' : u.role === 'mediasi' ? 'mediasi' : 'mahasiswa'
+}
+
+/** Terakhir online: dicatat saat akun ditinggalkan; data lama memakai riwayat login terakhir. */
+function lastSeen(u: User) {
+  return u.lastSeenAt ?? u.loginHistory[0]?.at
+}
+
+function statusOf(u: User, currentId: string | null): AccountStatus {
+  if (u.deletedAt) return 'dihapus'
+  if (!isReadyAccount(u)) return 'belum_aktif'
+  if (u.id === currentId) return 'online'
+  const seen = lastSeen(u)
+  if (!seen || Date.now() - new Date(seen).getTime() > INACTIVE_DAYS * 86_400_000) return 'tidak_aktif'
+  return 'aktif'
+}
+
+/** "baru saja", "3 jam lalu", "kemarin", "12 hari lalu", lalu tanggal lengkap. */
+function relativeTime(iso?: string) {
+  if (!iso) return 'belum pernah'
+  const diff = Date.now() - new Date(iso).getTime()
+  const min = Math.floor(diff / 60_000)
+  if (min < 1) return 'baru saja'
+  if (min < 60) return `${min} menit lalu`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `${h} jam lalu`
+  const d = Math.floor(h / 24)
+  if (d === 1) return 'kemarin'
+  if (d < 60) return `${d} hari lalu`
+  return tanggalWaktu(iso)
+}
+
 export function UsersPage() {
   const { state } = useStore()
-  const users = state.users.filter((u) => u.role !== 'perusahaan')
+  const [kind, setKind] = useState<'semua' | Kind>('semua')
+  const [status, setStatus] = useState<'semua' | AccountStatus>('semua')
+  const [q, setQ] = useState('')
+
+  const current = state.session.userId
+  const rows = state.users
+    .filter((u) => u.role !== 'perusahaan')
+    .map((u) => ({ u, kind: kindOf(u), status: statusOf(u, current), seen: lastSeen(u) }))
+  const kinds: ('semua' | Kind)[] = ['semua', 'mahasiswa', 'pemilik', 'mediasi', 'dihapus']
+  const count = (k: 'semua' | Kind) => (k === 'semua' ? rows.length : rows.filter((r) => r.kind === k).length)
+
+  const needle = q.trim().toLowerCase()
+  const shown = rows
+    .filter((r) => kind === 'semua' || r.kind === kind)
+    .filter((r) => status === 'semua' || r.status === status || (status === 'aktif' && r.status === 'online'))
+    .filter((r) => !needle || `${r.u.name} ${r.u.email}`.toLowerCase().includes(needle))
+    // Paling baru online di atas; akun dihapus di bawah
+    .sort((a, b) => Number(a.kind === 'dihapus') - Number(b.kind === 'dihapus') || (b.status === 'online' ? 1 : 0) - (a.status === 'online' ? 1 : 0) || (b.seen ?? '').localeCompare(a.seen ?? ''))
+
   return (
     <CompanyOnly>
-      <PageHeader title="Pengguna" description={`${users.length} akun terdaftar (simulasi).`} />
-      <Card>
-        <ul className="divide-y divide-line">
-          {users.map((u) => {
-            const rentals = state.rentals.filter((r) => r.studentId === u.id || r.ownerId === u.id).length
-            return (
-              <li key={u.id} className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-wood-light text-sm font-bold text-wood-ink" aria-hidden>
-                    {u.deletedAt ? <UserX className="h-4 w-4" /> : u.name.replace(/^(Ibu|Pak|Bu)\s/, '').charAt(0)}
-                  </span>
-                  <div className="min-w-0">
-                    <p className={cn('truncate font-semibold', u.deletedAt ? 'text-muted' : 'text-ink')}>{u.name}</p>
-                    <p className="truncate text-xs text-muted">{u.deletedAt ? `Dianonimkan ${tanggalWaktu(u.deletedAt)}` : `${u.email} · ${maskPhone(u.phone)}`}</p>
+      <PageHeader title="Pengguna" description={`${rows.length} akun terdaftar (simulasi). Tidak online lebih dari ${INACTIVE_DAYS} hari dianggap tidak aktif.`} />
+
+      {/* Filter jenis akun */}
+      <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Jenis akun">
+        {kinds.map((k) => {
+          const meta = k === 'semua' ? null : KIND_META[k]
+          const Icon = meta?.icon ?? Users
+          return (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={kind === k}
+              onClick={() => setKind(k)}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
+                kind === k ? 'border-fjord bg-fjord text-onaccent' : 'border-line bg-card text-body hover:border-fjord/40 hover:text-ink',
+              )}
+            >
+              <Icon className="h-4 w-4" aria-hidden /> {meta?.label ?? 'Semua'}
+              <span className={cn('rounded-full px-1.5 text-xs tabular-nums', kind === k ? 'bg-white/20' : 'bg-subtle text-muted')}>{count(k)}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Cari + filter status */}
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+          <Input aria-label="Cari pengguna" placeholder="Cari nama atau email" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
+        </div>
+        <Select aria-label="Status akun" value={status} onChange={(e) => setStatus(e.target.value as typeof status)} className="sm:w-56">
+          <option value="semua">Semua status</option>
+          <option value="aktif">Aktif (termasuk online)</option>
+          <option value="online">Sedang online</option>
+          <option value="tidak_aktif">Tidak aktif</option>
+          <option value="belum_aktif">Belum aktif</option>
+          <option value="dihapus">Dihapus</option>
+        </Select>
+      </div>
+
+      {shown.length === 0 ? (
+        <EmptyState icon={<Users className="h-6 w-6" />} title="Tidak ada pengguna yang cocok" description="Coba ubah filter atau kata pencarian." />
+      ) : (
+        <Card>
+          <div className="hidden grid-cols-[minmax(0,1fr)_140px_150px_170px_70px] gap-4 border-b border-line px-5 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted lg:grid">
+            <span>Akun</span>
+            <span>Jenis</span>
+            <span>Status</span>
+            <span>Terakhir online</span>
+            <span className="text-right">Sewa</span>
+          </div>
+          <ul className="divide-y divide-line">
+            {shown.map(({ u, kind: k, status: st, seen }) => {
+              const meta = KIND_META[k]
+              const sm = STATUS_META[st]
+              const rentals = state.rentals.filter((r) => r.studentId === u.id || r.ownerId === u.id).length
+              return (
+                <li key={u.id} className="grid gap-2 px-5 py-3.5 lg:grid-cols-[minmax(0,1fr)_140px_150px_170px_70px] lg:items-center lg:gap-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className={cn('relative grid h-10 w-10 shrink-0 place-items-center rounded-full', meta.avatar)} aria-hidden>
+                      <meta.icon className="h-5 w-5" />
+                      {st === 'online' && <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-success" />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className={cn('truncate font-semibold', k === 'dihapus' ? 'text-muted' : 'text-ink')}>{u.name}</p>
+                      <p className="truncate text-xs text-muted">{u.deletedAt ? `Dianonimkan ${tanggalWaktu(u.deletedAt)}` : `${u.email} · ${maskPhone(u.phone)}`}</p>
+                    </div>
                   </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                  <Badge tone={u.role === 'mahasiswa' ? 'info' : u.role === 'pemilik' ? 'wood' : 'neutral'}>{ROLE_LABEL[u.role]}</Badge>
-                  {u.deletedAt ? (
-                    <Badge tone="neutral">Data dihapus</Badge>
-                  ) : isReadyAccount(u) ? (
-                    <Badge tone="success">Terverifikasi</Badge>
-                  ) : (
-                    <Badge tone="warning">Belum selesai daftar</Badge>
-                  )}
-                  <span className="text-xs text-muted">{rentals} sewa</span>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      </Card>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-[52px] text-xs lg:contents lg:text-sm">
+                    <span>
+                      <Badge tone={meta.badge}>{k === 'dihapus' ? `${ROLE_LABEL[u.role]} · dihapus` : meta.label}</Badge>
+                    </span>
+                    <span className={cn('inline-flex items-center gap-1.5 font-medium', sm.text)}>
+                      <span className={cn('h-2 w-2 rounded-full', sm.dot, st === 'online' && 'animate-pulse')} aria-hidden /> {sm.label}
+                    </span>
+                    <span className="text-muted" title={seen ? tanggalWaktu(seen) : undefined}>
+                      <span className="lg:hidden">Terakhir online </span>
+                      {st === 'online' ? 'sekarang' : k === 'dihapus' ? '—' : relativeTime(seen)}
+                    </span>
+                    <span className="text-muted lg:text-right">
+                      {rentals}
+                      <span className="lg:hidden"> sewa</span>
+                    </span>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+      )}
     </CompanyOnly>
   )
 }
