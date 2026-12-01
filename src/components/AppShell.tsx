@@ -190,7 +190,7 @@ export default function AppShell() {
       <div className="min-w-0 flex-1">
         {/* Top bar */}
         <header className="no-print sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
-          <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
             <Link to="/" className="lg:hidden" aria-label="Ke landing page">
               <Logo compact className="[&>span:last-child]:hidden min-[400px]:[&>span:last-child]:inline" />
             </Link>
