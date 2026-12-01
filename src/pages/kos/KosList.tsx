@@ -18,6 +18,7 @@ import type { Property } from '@/store/types'
 import { FLASH_SALE, VOUCHERS, discounted, flashSaleEnd, voucherStatus, type Voucher } from '@/config/promos'
 import { rupiah } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { slideBy, useInViewMarks } from '@/lib/scroll'
 
 export default function KosList() {
   const { state, me } = useStore()
@@ -262,8 +263,10 @@ function FlashSale() {
     return p && room ? { ...f, p, room, taken: isRoomTaken(state, p.id, room.name) } : null
   }).filter((x): x is NonNullable<typeof x> => !!x)
 
+  useInViewMarks(scroller, [items.length])
   if (!items.length) return null
-  const scroll = (dir: number) => scroller.current?.scrollBy({ left: dir * 280, behavior: 'smooth' })
+  // Geser beranimasi (tetap halus walau smooth-scroll browser dimatikan) + efek kartu masuk/keluar
+  const scroll = (dir: number) => slideBy(scroller.current, dir)
 
   return (
     <section aria-labelledby="flash-title" className="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
@@ -290,11 +293,11 @@ function FlashSale() {
         </div>
 
         <div className="relative mt-6">
-          <ul ref={scroller} className="-mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 [scrollbar-width:none]">
+          <ul ref={scroller} className="motion-ok -mx-1 flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 pb-2 [scrollbar-width:none]">
             {items.map((f) => {
               const price = discounted(f.room.price, f.pct)
               return (
-                <li key={`${f.propertyId}-${f.roomId}`} className="w-[240px] shrink-0 snap-start">
+                <li key={`${f.propertyId}-${f.roomId}`} className="w-[240px] shrink-0 snap-start transition-[transform,opacity] duration-500 ease-out data-[inview=false]:scale-[0.94] data-[inview=false]:opacity-60">
                   <Link to={`/kos/${f.p.id}?kamar=${f.room.id}`} className={cn('group block h-full overflow-hidden rounded-2xl bg-card text-ink transition-transform duration-300 hover:-translate-y-1', f.taken && 'pointer-events-none')}>
                     <div className="relative overflow-hidden">
                       <Photo src={f.p.photo} alt={`Foto ${f.p.name}`} className={cn('aspect-[4/3] w-full transition-transform duration-700 group-hover:scale-105', f.taken && 'grayscale')} />

@@ -9,6 +9,7 @@ import { isRoomTaken } from '@/store/derive'
 import type { Property } from '@/store/types'
 import { rupiah } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { slideBy, useInViewMarks } from '@/lib/scroll'
 import { kosNear } from './LocationPicker'
 import { KosCard } from './kosCards'
 
@@ -50,7 +51,9 @@ export function AllKosRow({ properties }: { properties: Property[] }) {
     .filter((p) => !city || p.city === city)
     .sort((a, b) => Number(freeCount(state, b) > 0) - Number(freeCount(state, a) > 0))
     .slice(0, 10)
-  const scroll = (dir: number) => scroller.current?.scrollBy({ left: dir * 320, behavior: 'smooth' })
+  // Geser beranimasi (tetap halus walau smooth-scroll browser dimatikan) + efek kartu masuk/keluar
+  const scroll = (dir: number) => slideBy(scroller.current, dir)
+  useInViewMarks(scroller, [city, list.length])
 
   return (
     <section aria-labelledby="semua-title" className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
@@ -75,10 +78,13 @@ export function AllKosRow({ properties }: { properties: Property[] }) {
         }
       />
       <div className="relative mt-6">
-        <ul ref={scroller} key={city} className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
+        <ul ref={scroller} key={city} className="motion-ok -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {list.map((p, i) => (
-            <li key={p.id} className="w-[270px] shrink-0 snap-start animate-fade-up sm:w-[290px]" style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
-              <KosCard p={p} />
+            <li key={p.id} className="w-[270px] shrink-0 snap-start sm:w-[290px] transition-[transform,opacity] duration-500 ease-out data-[inview=false]:scale-[0.94] data-[inview=false]:opacity-60">
+              {/* animasi masuk di elemen dalam, supaya tidak mengunci transform efek kartu di <li> */}
+              <div className="h-full animate-fade-up" style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}>
+                <KosCard p={p} />
+              </div>
             </li>
           ))}
           <li className="w-[200px] shrink-0 snap-start">
