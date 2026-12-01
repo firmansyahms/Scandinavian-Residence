@@ -92,8 +92,10 @@ export default function KosAll() {
   }
   // Tempat untuk baris cepat: sering dicari -> sekota -> lainnya
   const history = me ? me.placeHistory ?? {} : guestHist
+  // Kota yang sedang dipilih (atau kota dari tempat terpilih): baris cepat hanya berisi tempat di kota itu
+  const focusCity = place?.city ?? (city || undefined)
   const quickPlaces = quickType
-    ? rankPlaces(quickType, { history, me, anchorCity: place?.city ?? (city || undefined), properties: verified, countNear: (ps, p) => kosNear(ps, p).length })
+    ? rankPlaces(quickType, { history, me, anchorCity: focusCity, properties: verified, countNear: (ps, p) => kosNear(ps, p).length }).filter((x) => !focusCity || x.p.city === focusCity)
     : []
 
   return (
@@ -176,7 +178,12 @@ export default function KosAll() {
                 <>
                   <span className="h-6 w-px shrink-0 bg-line" aria-hidden />
                   {/* flex-wrap + tinggi 1 baris + overflow-hidden: tempat yang tidak muat otomatis tersembunyi utuh */}
-                  <div key={quickType} className="flex h-8 min-w-0 flex-1 flex-wrap gap-2 overflow-hidden">
+                  <div key={`${quickType}-${focusCity ?? ''}`} className="flex h-8 min-w-0 flex-1 flex-wrap items-center gap-2 overflow-hidden">
+                    {quickPlaces.length === 0 && (
+                      <span className="truncate text-sm text-muted">
+                        Belum ada {LOC_TYPE_LABEL[quickType].toLowerCase()} dengan kos di {focusCity}.
+                      </span>
+                    )}
                     {quickPlaces.map(({ p, h }, i) => (
                       <button
                         key={p.id}
