@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookOpenCheck, Check, ChevronDown, Eye, EyeOff, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, Plus, MessagesSquare, RotateCcw, ShieldCheck, Ticket, UserRound, Users, Wallet, X } from 'lucide-react'
+import { Bell, BookOpenCheck, Check, ChevronDown, Eye, EyeOff, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, Plus, Search, MessagesSquare, RotateCcw, ShieldCheck, Ticket, UserRound, Users, Wallet, X } from 'lucide-react'
 import { Logo } from './common'
 import { ThemeToggle } from '@/lib/theme'
 import { Button, Dialog, Field, Input } from './ui'
@@ -494,7 +494,23 @@ export default function AppShell() {
               <Logo compact className="[&>span:last-child]:hidden min-[400px]:[&>span:last-child]:inline" />
             </Link>
             <RoleSwitcher className="hidden md:flex" />
+            {/* Mahasiswa tanpa pengalih peran (akun biasa / mode lihat): kolom cari kos -> halaman Cari Kos */}
+            {!demoMode && me.role === 'mahasiswa' && (
+              <Link
+                to="/kos"
+                className="group hidden h-10 w-full max-w-md items-center gap-2.5 rounded-xl border border-line bg-card pl-3.5 pr-1.5 text-sm text-muted transition-colors hover:border-fjord/50 md:flex"
+              >
+                <Search className="h-4 w-4 shrink-0 text-fjord" aria-hidden />
+                <span className="flex-1 truncate">Cari kos dekat kampus, area, atau stasiun</span>
+                <span className="rounded-lg bg-fjord px-3 py-1.5 text-xs font-semibold text-onaccent transition-colors group-hover:bg-fjord-dark">Cari Kos</span>
+              </Link>
+            )}
             <div className="ml-auto flex items-center gap-1">
+              {!demoMode && me.role === 'mahasiswa' && (
+                <Link to="/kos" aria-label="Cari kos" title="Cari kos" className="rounded-xl p-2.5 text-ink transition-colors hover:bg-subtle md:hidden">
+                  <Search className="h-5 w-5" />
+                </Link>
+              )}
               {demoMode && (
                 <Button size="sm" variant="ghost" className="hidden sm:inline-flex lg:hidden" onClick={() => setScenarioOpen(true)}>
                   <BookOpenCheck className="h-4 w-4" /> Skenario
