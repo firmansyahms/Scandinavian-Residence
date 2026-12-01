@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, type LinkProps } from 'react-router-dom'
 import { AlertCircle, CheckCircle2, ChevronDown, Info, Loader2, TriangleAlert, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -291,8 +292,11 @@ export function Dialog({ open, onClose, title, description, children, footer, si
     }
   }, [open])
   if (!open) return null
-  return (
-    <div className="fixed inset-0 z-[60] flex animate-fade-in items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+  // Dirender langsung di <body> (portal): kalau dialog dipanggil dari dalam elemen ber-backdrop-blur/transform
+  // (mis. header sticky), posisi 'fixed' akan terkurung di elemen itu. Dengan portal, dialog selalu
+  // di tengah layar dan latar belakang seluruh halaman ikut gelap + blur.
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex animate-fade-in items-end justify-center bg-black/55 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={panel} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} className={cn('max-h-[92vh] w-full animate-slide-up overflow-y-auto rounded-t-2xl border border-line bg-card shadow-xl sm:animate-scale-in sm:rounded-xl', size === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div>
@@ -306,7 +310,8 @@ export function Dialog({ open, onClose, title, description, children, footer, si
         <div className="px-5 py-4">{children}</div>
         {footer && <div className="flex flex-col-reverse gap-2 border-t border-line px-5 py-4 sm:flex-row sm:justify-end">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

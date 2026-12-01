@@ -174,7 +174,7 @@ function AddAccountDialog({ open, onClose, role }: { open: boolean; onClose: () 
     if (!isValidPhone(form.phone)) er.phone = 'Nomor HP diawali 08 atau +62, 10–14 digit.'
     else if (findAccount(state, form.phone) || isDemoAccount(form.phone)) er.phone = 'Nomor HP ini sudah dipakai akun lain.'
     setErrors(er)
-    if (Object.values(er).some(Boolean)) return
+    if (Object.values(er).some(Boolean)) return toast('Periksa lagi isian yang ditandai merah.', 'error')
     act((s) => createDemoAccount(s, { role, ...form }))
     toast(`Akun ${label} “${form.name.trim()}” dibuat. Sekarang kamu memakai akun ini.`)
     close()
