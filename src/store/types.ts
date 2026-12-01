@@ -53,6 +53,8 @@ export interface User {
   deletedAt?: string
   /** Terakhir online: dicatat saat akun ditinggalkan (keluar, ganti akun, ganti peran) */
   lastSeenAt?: string
+  /** Profil konsumen "Kenali kamu" (opsional). answers: id pertanyaan -> kunci pilihan (A/B/...) atau id kampus */
+  preferences?: { answers: Record<string, string[]>; savedAt: string; skipped?: boolean }
 }
 
 /** Permintaan hak subjek data (UU PDP). Permintaan hapus diproses Tim Perusahaan. */

@@ -6,7 +6,6 @@ import { Alert, Button, CodeInput } from '@/components/ui'
 import { useToast } from '@/components/common'
 import { useStore } from '@/store/store'
 import { savePin } from '@/store/actions'
-import { takeReturnTo } from '@/lib/returnTo'
 import { cn } from '@/lib/utils'
 
 /** Kesalahan yang membuat PIN tidak bisa dipakai. */
@@ -72,8 +71,9 @@ export default function CreatePin() {
       return setErr('PIN tidak sama dengan yang tadi. Coba ketik ulang, atau tekan “Ganti PIN” untuk mulai lagi.')
     }
     act((s) => savePin(s, me!.id, pin))
-    toast('PIN tersimpan. Akun siap! Selamat datang di Scandinavian Residence.')
-    nav(takeReturnTo() ?? '/app', { replace: true })
+    toast('PIN tersimpan. Akun siap! Satu langkah lagi (boleh dilewati).')
+    // Lanjut ke "Kenali kamu" (opsional). Halaman itu yang mengarahkan ke tujuan akhir (returnTo / dasbor).
+    nav('/masuk/preferensi', { replace: true })
   }
 
   return (

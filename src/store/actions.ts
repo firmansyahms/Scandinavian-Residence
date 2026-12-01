@@ -198,6 +198,15 @@ export function savePin(s: DemoState, userId: string, pin: string) {
   u.pinDone = true
 }
 
+/** Simpan jawaban "Kenali kamu". null = dilewati. */
+export function savePreferences(s: DemoState, userId: string, answers: Record<string, string[]> | null) {
+  const u = getUser(s, userId)
+  if (!u) return
+  u.preferences = answers
+    ? { answers: Object.fromEntries(Object.entries(answers).filter(([, v]) => v.length > 0)), savedAt: now() }
+    : { answers: u.preferences?.answers ?? {}, savedAt: now(), skipped: true }
+}
+
 export function setConsent(s: DemoState, userId: string, consentId: string, granted: boolean) {
   const u = getUser(s, userId)!
   u.consents = u.consents.map((c: Consent) =>

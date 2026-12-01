@@ -9,6 +9,7 @@ import { isActiveRental } from '@/store/derive'
 import { ROLE_LABEL, type DemoState, type User } from '@/store/types'
 import { maskPhone, rupiah, tanggalWaktu } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { describeAnswers, questionsFor } from '@/config/profiling'
 
 /** Hanya Tim Perusahaan yang boleh membuka halaman internal ini. */
 function CompanyOnly({ children }: { children: React.ReactNode }) {
@@ -281,6 +282,19 @@ function relativeTime(iso?: string) {
   return tanggalWaktu(iso)
 }
 
+/** Ringkasan "Kenali kamu" untuk Tim Perusahaan. */
+function ConsumerProfile({ u }: { u: User }) {
+  if (u.deletedAt || questionsFor(u.role).length === 0) return null
+  const items = describeAnswers(u.role, u.preferences?.answers ?? {})
+  if (items.length === 0)
+    return <p className="mt-0.5 text-xs italic text-muted">{u.preferences?.skipped ? 'Profil konsumen dilewati' : 'Profil konsumen belum diisi'}</p>
+  return (
+    <p className="mt-0.5 truncate text-xs text-body" title={items.map((x) => `${x.question} ${x.answer}`).join('\n')}>
+      <span className="font-semibold text-fjord">Profil:</span> {items.map((x) => x.answer).join(' · ')}
+    </p>
+  )
+}
+
 export function UsersPage() {
   const { state } = useStore()
   const [kind, setKind] = useState<'semua' | Kind>('semua')
@@ -372,6 +386,7 @@ export function UsersPage() {
                     <div className="min-w-0">
                       <p className={cn('truncate font-semibold', k === 'dihapus' ? 'text-muted' : 'text-ink')}>{u.name}</p>
                       <p className="truncate text-xs text-muted">{u.deletedAt ? `Dianonimkan ${tanggalWaktu(u.deletedAt)}` : `${u.email} · ${maskPhone(u.phone)}`}</p>
+                      <ConsumerProfile u={u} />
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-[52px] text-xs lg:contents lg:text-sm">

@@ -14,6 +14,7 @@ import Otp from './pages/onboarding/Otp'
 import ConsentPage from './pages/onboarding/Consent'
 import Kyc from './pages/onboarding/Kyc'
 import CreatePin from './pages/onboarding/CreatePin'
+import Preferences from './pages/onboarding/Preferences'
 import AppShell from './components/AppShell'
 import Dashboard from './pages/app/Dashboard'
 import Rentals from './pages/app/Rentals'
@@ -83,6 +84,7 @@ export default function App() {
         <Route path="/masuk/persetujuan" element={<RequireSession><ConsentPage /></RequireSession>} />
         <Route path="/masuk/verifikasi" element={<RequireSession><Kyc /></RequireSession>} />
         <Route path="/masuk/pin" element={<RequireSession><CreatePin /></RequireSession>} />
+        <Route path="/masuk/preferensi" element={<RequireSession><Preferences /></RequireSession>} />
         <Route path="/app" element={<RequireAuth><AppShell /></RequireAuth>}>
           <Route index element={<Dashboard />} />
           <Route path="sewa" element={<Rentals />} />

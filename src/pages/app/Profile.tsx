@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BadgeCheck, Download, KeyRound, LogIn, ShieldCheck, Trash2, UserRound } from 'lucide-react'
+import { BadgeCheck, Download, Sparkles, KeyRound, LogIn, ShieldCheck, Trash2, UserRound } from 'lucide-react'
 import { Alert, Badge, Button, Card, CardBody, CardHeader, CodeInput, DL, Dialog, PageHeader } from '@/components/ui'
 import { useToast } from '@/components/common'
 import { useStore } from '@/store/store'
@@ -8,12 +8,14 @@ import { requestData, savePin, setConsent } from '@/store/actions'
 import { ROLE_LABEL } from '@/store/types'
 import { maskNik, maskPhone, tanggal, tanggalWaktu } from '@/lib/format'
 import { PARTNER_EKYC } from '@/config/app'
+import { describeAnswers, questionsFor } from '@/config/profiling'
 import { pinError, pinWeakness, WeakPinWarning } from '../onboarding/CreatePin'
 
 export default function Profile() {
   const { me, state, act } = useStore()
   const toast = useToast()
   const u = me!
+  const prefs = describeAnswers(u.role, u.preferences?.answers ?? {})
   const [pinOpen, setPinOpen] = useState(false)
   const [withdraw, setWithdraw] = useState<string | null>(null)
   const [delOpen, setDelOpen] = useState(false)
@@ -88,6 +90,32 @@ export default function Profile() {
               </div>
             </CardBody>
           </Card>
+          {questionsFor(u.role).length > 0 && (
+            <Card>
+              <CardHeader
+                icon={<Sparkles className="h-5 w-5" />}
+                title={u.role === 'mahasiswa' ? 'Preferensi kos' : 'Profil kos & penyewa'}
+                description="Dipakai untuk rekomendasi. Opsional, bisa diubah kapan saja."
+              />
+              <CardBody className="space-y-3">
+                {prefs.length > 0 ? (
+                  <dl className="divide-y divide-line text-sm">
+                    {prefs.map((p) => (
+                      <div key={p.question} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:justify-between sm:gap-4">
+                        <dt className="text-muted">{p.question}</dt>
+                        <dd className="font-medium text-ink sm:text-right">{p.answer}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="text-sm text-muted">{u.preferences?.skipped ? 'Kamu melewati pertanyaan ini saat mendaftar.' : 'Belum diisi.'}</p>
+                )}
+                <Link to="/masuk/preferensi?ubah=1" className="inline-flex text-sm font-semibold text-fjord hover:underline">
+                  {prefs.length > 0 ? 'Ubah preferensi' : 'Isi sekarang (1 menit)'}
+                </Link>
+              </CardBody>
+            </Card>
+          )}
           <Card>
             <CardHeader icon={<Download className="h-5 w-5" />} title="Hak atas data" description="Sesuai UU No. 27/2022 tentang Pelindungan Data Pribadi." />
             <CardBody className="space-y-3">
