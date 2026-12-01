@@ -58,6 +58,8 @@ export default {
         'popup-right-out': { from: { opacity: '1', transform: 'translateX(0)' }, to: { opacity: '0', transform: 'translateX(calc(100% + 2rem))' } },
         drain: { from: { transform: 'scaleX(1)' }, to: { transform: 'scaleX(0)' } },
         // Carousel hero: bar progres slide & kartu status masuk dari samping
+        // Latar hero Cari Kos: zoom pelan
+        'ken-burns': { from: { transform: 'scale(1.04) translate(0, 0)' }, to: { transform: 'scale(1.16) translate(-1.5%, -1%)' } },
         'progress-fill': { from: { transform: 'scaleX(0)' }, to: { transform: 'scaleX(1)' } },
         'card-in': { from: { opacity: '0', transform: 'translateX(24px)' }, to: { opacity: '1', transform: 'none' } },
         wiggle: { '0%,60%,100%': { transform: 'rotate(0)' }, '10%,30%,50%': { transform: 'rotate(-12deg)' }, '20%,40%': { transform: 'rotate(12deg)' } },
@@ -70,6 +72,7 @@ export default {
         'slide-down': 'slide-down .3s cubic-bezier(.2,.7,.2,1) both',
         float: 'float 6s ease-in-out infinite',
         'card-in': 'card-in .5s cubic-bezier(.2,.7,.2,1) both',
+        'ken-burns': 'ken-burns 7s ease-out both',
         pop: 'pop .5s cubic-bezier(.2,.7,.2,1) both',
         'pulse-ring': 'pulse-ring 1.6s ease-out infinite',
         shimmer: 'shimmer 2.2s linear infinite',

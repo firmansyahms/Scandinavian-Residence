@@ -5,6 +5,7 @@ import {
   Sparkles, Star, Ticket, X, Zap,
 } from 'lucide-react'
 import LocationPicker, { kosNear, type LocSelection } from './LocationPicker'
+import { HeroBackdrop, HeroMatchCard, matchKos, useRotation } from './HeroMatches'
 import { POPULAR, formatKm, placeById } from '@/config/locations'
 import { Badge, Card } from '@/components/ui'
 import { Photo, Reveal, useToast } from '@/components/common'
@@ -13,7 +14,6 @@ import { useStore } from '@/store/store'
 import { isRoomTaken } from '@/store/derive'
 import type { DemoState, Property } from '@/store/types'
 import { CLAIM_KEY, FLASH_SALE, VOUCHERS, discounted, flashSaleEnd, readClaimed, type Voucher } from '@/config/promos'
-import { PHOTOS } from '@/lib/images'
 import { rupiah } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -47,6 +47,9 @@ export default function KosList() {
 
   // Lokasi terpilih disimpan di URL (?lokasi=ugm atau ?kota=Bandung) agar bisa dibagikan & tombol Back berfungsi.
   const place = placeById(params.get('lokasi') ?? '')
+  // Kos untuk latar hero: dicocokkan dengan preferensi "Kenali kamu" dan lokasi yang sedang dicari
+  const hero = useMemo(() => matchKos(state, me, place?.id), [state, me, place?.id])
+  const heroIdx = useRotation(hero.matches)
   const city = params.get('kota') ?? undefined
   const locLabel = place ? place.short : city
 
@@ -79,8 +82,10 @@ export default function KosList() {
         {/* ---------- Hero ---------- */}
         <section className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pt-10">
           <div className="relative overflow-hidden rounded-3xl">
-            <Photo src={PHOTOS.hero} alt="" className="absolute inset-0 h-full w-full scale-105 animate-[fade-in_1s_ease-out_both]" />
+            {/* Latar: foto kos yang cocok dengan preferensi pengguna (atau kos pilihan), berganti otomatis */}
+            <HeroBackdrop matches={hero.matches} idx={heroIdx} />
             <div className="absolute inset-0 bg-gradient-to-r from-[#0f1c24]/90 via-[#0f1c24]/70 to-[#0f1c24]/20" aria-hidden />
+            <HeroMatchCard matches={hero.matches} idx={heroIdx} personal={hero.personal} />
             <div className="relative px-6 py-12 text-white sm:px-10 sm:py-16 lg:py-20">
               <div className="stagger max-w-xl">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
