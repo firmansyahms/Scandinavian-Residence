@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Building2, Check, Circle, CircleDot, GraduationCap, History, Landmark, Minus, RotateCcw, ShieldCheck, XCircle } from 'lucide-react'
+import { ArrowRight, Building2, Check, Circle, CircleDot, GraduationCap, History, Landmark, Minus, Plus, RotateCcw, ShieldCheck, Trash2, XCircle } from 'lucide-react'
 import { Badge, CodeInput, Dialog, Button, Field } from './ui'
 import { PhotoPicker, Photo } from './common'
 import { FUND_META, rentalSteps, STATUS_META } from '@/store/derive'
@@ -7,7 +7,8 @@ import type { ChecklistItem, FundState, LogEntry, Rental, RentalStatus } from '@
 import { ROLE_LABEL } from '@/store/types'
 import { tanggal, tanggalWaktu, rupiah } from '@/lib/format'
 import { samplePhoto } from '@/lib/images'
-import { cn } from '@/lib/utils'
+import { cn, uid } from '@/lib/utils'
+import { CHECKLIST_ITEMS } from '@/store/seed'
 import { PARTNER_PJP, DEMO_PIN } from '@/config/app'
 import { FEES } from '@/config/fees'
 
@@ -147,48 +148,126 @@ export function FundFlowDiagram() {
 }
 
 // ---------- Condition checklist form ----------
-export function ChecklistForm({ items, onChange, variant, errors }: { items: ChecklistItem[]; onChange: (items: ChecklistItem[]) => void; variant: 'masuk' | 'keluar'; errors?: Record<string, string> }) {
+const normItem = (s: string) => s.trim().toLowerCase()
+
+/** Validasi checklist: minimal satu item, nama wajib & tidak dobel, catatan & foto wajib. */
+export function validateChecklist(items: ChecklistItem[]) {
+  const er: Record<string, string> = {}
+  if (items.length === 0) er._items = 'Tambahkan minimal satu item kondisi kamar.'
+  const seen = new Set<string>()
+  items.forEach((it, i) => {
+    const n = normItem(it.item)
+    if (!n) er[`name-${i}`] = 'Isi nama item.'
+    else if (seen.has(n)) er[`name-${i}`] = 'Nama item sudah dipakai.'
+    seen.add(n)
+    if (it.status === 'catatan' && it.note.trim().length < 3) er[`note-${i}`] = 'Tulis catatan singkat.'
+  })
+  const noPhoto = items.map((it, i) => (!it.photo ? it.item.trim() || `item ${i + 1}` : null)).filter(Boolean)
+  if (noPhoto.length) er._photo = `Lampirkan foto untuk: ${noPhoto.join(', ')}.`
+  return er
+}
+
+/**
+ * Checklist kondisi kamar yang diisi sendiri oleh pengguna: mulai kosong, tambah item dengan tombol "+".
+ * Nama item memakai placeholder (mis. "Kasur") yang hilang saat diketik dan muncul lagi saat dikosongkan.
+ * `suggestions` dipakai untuk placeholder per urutan dan tombol saran cepat.
+ */
+export function ChecklistForm({ items, onChange, variant, errors, suggestions = CHECKLIST_ITEMS }: { items: ChecklistItem[]; onChange: (items: ChecklistItem[]) => void; variant: 'masuk' | 'keluar'; errors?: Record<string, string>; suggestions?: string[] }) {
   const set = (i: number, patch: Partial<ChecklistItem>) => onChange(items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)))
+  const add = (name = '') => onChange([...items, { id: uid('ci'), item: name, status: 'baik', note: '' }])
+  const remove = (i: number) => onChange(items.filter((_, idx) => idx !== i))
+  const placeholderFor = (i: number) => suggestions[i] ?? 'Nama item, mis. Jendela'
+  const unused = suggestions.filter((s) => !items.some((it) => normItem(it.item) === normItem(s)))
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">Tandai kondisi tiap item dan lampirkan foto.</p>
-        <Button size="sm" variant="outline" onClick={() => onChange(items.map((it) => ({ ...it, photo: it.photo ?? samplePhoto(it.item, variant) })))}>
-          Isi semua foto contoh
-        </Button>
+        <p className="text-sm text-muted">Tambah barang atau bagian kamar, tandai kondisinya, lalu lampirkan foto.</p>
+        {items.length > 0 && (
+          <Button size="sm" variant="outline" onClick={() => onChange(items.map((it, i) => ({ ...it, photo: it.photo ?? samplePhoto(it.item.trim() || placeholderFor(i), variant) })))}>
+            Isi semua foto contoh
+          </Button>
+        )}
       </div>
-      {items.map((it, i) => (
-        <fieldset key={it.item} className="rounded-xl border border-line bg-card p-4">
-          <legend className="sr-only">{it.item}</legend>
-          <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold text-ink">{it.item}</p>
-                <div className="flex rounded-xl border border-line p-0.5" role="radiogroup" aria-label={`Kondisi ${it.item}`}>
-                  {(['baik', 'catatan'] as const).map((st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      role="radio"
-                      aria-checked={it.status === st}
-                      onClick={() => set(i, { status: st })}
-                      className={cn('rounded-lg px-3 py-1.5 text-xs font-semibold', it.status === st ? (st === 'baik' ? 'bg-success text-onaccent' : 'bg-warning text-onaccent') : 'text-muted hover:bg-bg')}
-                    >
-                      {st === 'baik' ? 'Baik' : 'Ada catatan'}
-                    </button>
-                  ))}
+
+      {items.length === 0 && (
+        <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center">
+          <p className="font-semibold text-ink">Belum ada item</p>
+          <p className="mt-1 text-sm text-muted">Klik “Tambah item” atau pilih saran di bawah.</p>
+        </div>
+      )}
+
+      {items.map((it, i) => {
+        const nameErr = errors?.[`name-${i}`]
+        const display = it.item.trim() || placeholderFor(i)
+        return (
+          <fieldset key={it.id ?? i} className="rounded-xl border border-line bg-card p-4">
+            <legend className="sr-only">Item {i + 1}</legend>
+            <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-start gap-2">
+                  <div className="min-w-[10rem] flex-1">
+                    <input
+                      aria-label={`Nama item ${i + 1}`}
+                      aria-invalid={!!nameErr || undefined}
+                      value={it.item}
+                      onChange={(e) => set(i, { item: e.target.value })}
+                      placeholder={placeholderFor(i)}
+                      className={cn(
+                        'h-10 w-full rounded-xl border bg-transparent px-3 font-semibold text-ink placeholder:font-medium placeholder:text-muted/50 focus:border-fjord',
+                        nameErr ? 'border-danger' : 'border-line',
+                      )}
+                    />
+                    {nameErr && <p className="mt-1 text-xs font-medium text-danger">{nameErr}</p>}
+                  </div>
+                  <div className="flex rounded-xl border border-line p-0.5" role="radiogroup" aria-label={`Kondisi ${display}`}>
+                    {(['baik', 'catatan'] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        role="radio"
+                        aria-checked={it.status === st}
+                        onClick={() => set(i, { status: st })}
+                        className={cn('rounded-lg px-3 py-1.5 text-xs font-semibold', it.status === st ? (st === 'baik' ? 'bg-success text-onaccent' : 'bg-warning text-onaccent') : 'text-muted hover:bg-bg')}
+                      >
+                        {st === 'baik' ? 'Baik' : 'Ada catatan'}
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" onClick={() => remove(i)} aria-label={`Hapus item ${display}`} title="Hapus item" className="rounded-lg p-2 text-muted hover:bg-danger-bg hover:text-danger">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
+                {it.status === 'catatan' && (
+                  <Field label="Catatan" htmlFor={`note-${variant}-${i}`} error={errors?.[`note-${i}`]} required>
+                    <input id={`note-${variant}-${i}`} value={it.note} onChange={(e) => set(i, { note: e.target.value })} placeholder="Contoh: engsel lemari longgar" className="h-10 w-full rounded-xl border border-line bg-transparent px-3 text-sm focus:border-fjord" />
+                  </Field>
+                )}
               </div>
-              {it.status === 'catatan' && (
-                <Field label="Catatan" htmlFor={`note-${variant}-${i}`} error={errors?.[it.item]} required>
-                  <input id={`note-${variant}-${i}`} value={it.note} onChange={(e) => set(i, { note: e.target.value })} placeholder="Contoh: engsel lemari longgar" className="h-10 w-full rounded-xl border border-line px-3 text-sm focus:border-fjord" />
-                </Field>
-              )}
+              <PhotoPicker label={`foto ${display}`} value={it.photo} onChange={(v) => set(i, { photo: v })} sample={() => samplePhoto(display, variant)} sampleLabel="Pakai foto contoh" />
             </div>
-            <PhotoPicker label={`foto ${it.item}`} value={it.photo} onChange={(v) => set(i, { photo: v })} sample={() => samplePhoto(it.item, variant)} sampleLabel="Pakai foto contoh" />
-          </div>
-        </fieldset>
-      ))}
+          </fieldset>
+        )
+      })}
+
+      <button
+        type="button"
+        onClick={() => add()}
+        className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line py-3.5 text-sm font-semibold text-fjord transition-colors hover:border-fjord/50 hover:bg-fjord-light/40"
+      >
+        <Plus className="h-4 w-4" /> Tambah item
+      </button>
+      {errors?._items && <p className="text-sm font-medium text-danger" role="alert">{errors._items}</p>}
+
+      {unused.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-muted">Saran:</span>
+          {unused.map((s) => (
+            <button key={s} type="button" onClick={() => add(s)} className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-body hover:border-fjord/40 hover:text-fjord">
+              <Plus className="h-3 w-3" aria-hidden /> {s}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -196,7 +275,10 @@ export function ChecklistForm({ items, onChange, variant, errors }: { items: Che
 // ---------- Compare in vs out ----------
 export function ConditionCompare({ rental, highlight }: { rental: Rental; highlight?: string[] }) {
   const ins = rental.checkin?.items ?? []
-  const outs = rental.checkout?.items ?? []
+  const outs = (rental.checkout?.items ?? []).filter((o) => o.item.trim())
+  // Gabungan: semua item saat masuk + item baru yang hanya dicatat saat keluar.
+  const names = [...ins.map((a) => a.item), ...outs.map((o) => o.item).filter((n) => !ins.some((a) => normItem(a.item) === normItem(n)))]
+  if (names.length === 0) return <p className="text-sm text-muted">Belum ada item untuk dibandingkan.</p>
   return (
     <div className="space-y-3">
       <div className="hidden grid-cols-[120px_1fr_1fr] gap-3 px-1 text-xs font-semibold uppercase tracking-wide text-muted sm:grid">
@@ -204,13 +286,14 @@ export function ConditionCompare({ rental, highlight }: { rental: Rental; highli
         <span>Saat masuk</span>
         <span>Saat keluar</span>
       </div>
-      {ins.map((a) => {
-        const b = outs.find((o) => o.item === a.item)
-        const changed = b && b.status !== a.status
+      {names.map((name) => {
+        const a = ins.find((x) => normItem(x.item) === normItem(name))
+        const b = outs.find((o) => normItem(o.item) === normItem(name))
+        const changed = a && b && b.status !== a.status
         return (
-          <div key={a.item} className={cn('grid gap-3 rounded-xl border p-3 sm:grid-cols-[120px_1fr_1fr]', highlight?.includes(a.item) ? 'border-danger/40 bg-danger-bg/40' : changed ? 'border-warning/40 bg-warning-bg/40' : 'border-line bg-card')}>
-            <p className="font-semibold text-ink">{a.item}</p>
-            <CondCell label="Saat masuk" c={a} />
+          <div key={normItem(name)} className={cn('grid gap-3 rounded-xl border p-3 sm:grid-cols-[120px_1fr_1fr]', highlight?.includes(name) ? 'border-danger/40 bg-danger-bg/40' : changed ? 'border-warning/40 bg-warning-bg/40' : 'border-line bg-card')}>
+            <p className="font-semibold text-ink">{name}</p>
+            {a ? <CondCell label="Saat masuk" c={a} /> : <p className="text-sm text-muted">Tidak dicatat saat masuk</p>}
             {b ? <CondCell label="Saat keluar" c={b} /> : <p className="text-sm text-muted">Belum diisi</p>}
           </div>
         )

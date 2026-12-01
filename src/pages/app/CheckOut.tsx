@@ -3,10 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { Alert, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Textarea } from '@/components/ui'
 import { useToast } from '@/components/common'
-import { ChecklistForm, ConditionCompare } from '@/components/escrow'
+import { ChecklistForm, ConditionCompare, validateChecklist } from '@/components/escrow'
 import { useStore } from '@/store/store'
 import { submitCheckout } from '@/store/actions'
-import { CHECKLIST_ITEMS } from '@/store/seed'
 import type { ChecklistItem } from '@/store/types'
 import { dateInputValue, addDays } from '@/lib/utils'
 import { rupiah } from '@/lib/format'
@@ -19,7 +18,7 @@ export default function CheckOut() {
   const nav = useNavigate()
   const toast = useToast()
   const [date, setDate] = useState(dateInputValue(addDays(new Date(), 3)))
-  const [items, setItems] = useState<ChecklistItem[]>(CHECKLIST_ITEMS.map((item) => ({ item, status: 'baik', note: '' })))
+  const [items, setItems] = useState<ChecklistItem[]>([])
   const [note, setNote] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -47,16 +46,12 @@ export default function CheckOut() {
     const er: Record<string, string> = {}
     if (!date) er.date = 'Pilih tanggal keluar.'
     else if (new Date(date) < addDays(new Date(), -1)) er.date = 'Tanggal keluar tidak boleh di masa lalu.'
-    items.forEach((it) => {
-      if (it.status === 'catatan' && it.note.trim().length < 3) er[it.item] = 'Tulis catatan singkat.'
-    })
-    const noPhoto = items.filter((i) => !i.photo).map((i) => i.item)
-    if (noPhoto.length) er._photo = `Lampirkan foto untuk: ${noPhoto.join(', ')}.`
+    Object.assign(er, validateChecklist(items))
     setErrors(er)
     if (Object.keys(er).length) return toast('Lengkapi isian check-out dulu ya.', 'error')
     setBusy(true)
     setTimeout(() => {
-      act((s) => submitCheckout(s, r.id, new Date(date).toISOString(), { items, note }))
+      act((s) => submitCheckout(s, r.id, new Date(date).toISOString(), { items: items.map(({ id: _id, ...it }) => ({ ...it, item: it.item.trim() })), note }))
       toast('Check-out diajukan. Pemilik akan meninjau kondisi kamar.')
       nav(`/app/sewa/${r.id}`)
     }, 600)
@@ -74,9 +69,9 @@ export default function CheckOut() {
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="Checklist kondisi saat keluar" description="Item yang sama seperti saat check-in." />
+          <CardHeader title="Checklist kondisi saat keluar" description="Tambahkan item yang ingin dicatat. Petunjuk nama diambil dari checklist saat check-in." />
           <CardBody>
-            <ChecklistForm items={items} onChange={setItems} variant="keluar" errors={errors} />
+            <ChecklistForm items={items} onChange={setItems} variant="keluar" errors={errors} suggestions={r.checkin?.items.map((x) => x.item)} />
             {errors._photo && <p className="mt-3 text-sm font-medium text-danger" role="alert">{errors._photo}</p>}
           </CardBody>
         </Card>

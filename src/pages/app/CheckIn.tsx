@@ -3,10 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, TriangleAlert } from 'lucide-react'
 import { Alert, Button, Card, CardBody, CardHeader, Dialog, Field, PageHeader, Select, Textarea } from '@/components/ui'
 import { useToast } from '@/components/common'
-import { ChecklistForm } from '@/components/escrow'
+import { ChecklistForm, validateChecklist } from '@/components/escrow'
 import { useStore } from '@/store/store'
 import { reportMismatch, submitCheckin } from '@/store/actions'
-import { CHECKLIST_ITEMS } from '@/store/seed'
 import type { ChecklistItem } from '@/store/types'
 import { rupiah } from '@/lib/format'
 import NotFound from '../NotFound'
@@ -20,7 +19,7 @@ export default function CheckIn() {
   const nav = useNavigate()
   const toast = useToast()
   const [params] = useSearchParams()
-  const [items, setItems] = useState<ChecklistItem[]>(CHECKLIST_ITEMS.map((item) => ({ item, status: 'baik', note: '' })))
+  const [items, setItems] = useState<ChecklistItem[]>([])
   const [note, setNote] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [reportOpen, setReportOpen] = useState(params.get('lapor') === '1')
@@ -52,16 +51,12 @@ export default function CheckIn() {
 
   const submit = () => {
     const er: Record<string, string> = {}
-    items.forEach((it) => {
-      if (it.status === 'catatan' && it.note.trim().length < 3) er[it.item] = 'Tulis catatan singkat.'
-    })
-    const noPhoto = items.filter((i) => !i.photo).map((i) => i.item)
-    if (noPhoto.length) er._photo = `Lampirkan foto untuk: ${noPhoto.join(', ')}.`
+    Object.assign(er, validateChecklist(items))
     setErrors(er)
     if (Object.keys(er).length) return toast('Lengkapi checklist dulu ya.', 'error')
     setBusy(true)
     setTimeout(() => {
-      act((s) => submitCheckin(s, r.id, { items, note }))
+      act((s) => submitCheckin(s, r.id, { items: items.map(({ id: _id, ...it }) => ({ ...it, item: it.item.trim() })), note }))
       toast('Checklist terkirim ke pemilik untuk dikonfirmasi.')
       nav(`/app/sewa/${r.id}`)
     }, 600)
@@ -91,7 +86,7 @@ export default function CheckIn() {
       {canCheckin ? (
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Checklist kondisi kamar" description="Kasur, lemari, meja, kipas/AC, kamar mandi, dinding & lantai, dan kunci." />
+            <CardHeader title="Checklist kondisi kamar" description="Tambahkan barang atau bagian kamar yang ingin dicatat, mis. kasur, lemari, kamar mandi, dan kunci." />
             <CardBody>
               <ChecklistForm items={items} onChange={setItems} variant="masuk" errors={errors} />
               {errors._photo && <p className="mt-3 text-sm font-medium text-danger" role="alert">{errors._photo}</p>}

@@ -80,6 +80,8 @@ export interface Property {
 export type CondStatus = 'baik' | 'catatan'
 
 export interface ChecklistItem {
+  /** Id lokal untuk key React saat item ditambah/dihapus di formulir */
+  id?: string
   item: string
   status: CondStatus
   note: string
