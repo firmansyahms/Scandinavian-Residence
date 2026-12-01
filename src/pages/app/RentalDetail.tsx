@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Check, ClipboardCheck, FileText, Gavel, Hourglass, MessageSquareWarning, Pencil, ReceiptText, Scale, ShieldCheck, TriangleAlert, Undo2 } from 'lucide-react'
+import { ArrowLeft, BedDouble, CalendarCheck, CalendarDays, Check, ClipboardCheck, Clock, House, Tag, UserRound, FileText, Gavel, Hourglass, MessageSquareWarning, Pencil, ReceiptText, Scale, ShieldCheck, TriangleAlert, Undo2 } from 'lucide-react'
 import { Alert, Badge, Button, ButtonLink, Card, CardBody, CardHeader, DL, Dialog, Field, Money, Textarea } from '@/components/ui'
 import { Photo, useToast } from '@/components/common'
 import { ActivityLog, ConditionCompare, FundPosition, RentalStatusBadge, RentalTimeline } from '@/components/escrow'
@@ -11,6 +11,7 @@ import { bulanTahun, rupiah, tanggal, tanggalWaktu, daysBetween } from '@/lib/fo
 import { FEES, initialPaymentBreakdown, ownerNet } from '@/config/fees'
 import { PARTNER_PJP, SLA } from '@/config/app'
 import type { Rental } from '@/store/types'
+import { cn } from '@/lib/utils'
 import NotFound from '../NotFound'
 import { useRentalParam } from './helpers'
 
@@ -43,35 +44,9 @@ export default function RentalDetail() {
           <ActionPanel r={r} />
 
           <Card>
-            <CardHeader icon={<FileText className="h-5 w-5" />} title="Ringkasan perjanjian" description="Dalam bahasa sederhana." />
-            <CardBody className="space-y-4">
-              <ul className="space-y-2.5 text-sm leading-relaxed text-body">
-                <li>
-                  <strong>{student?.name}</strong> menyewa <strong>{r.roomName}</strong> di <strong>{r.propertyName}</strong> milik <strong>{r.invitedOwner?.name ?? owner?.name}</strong>, mulai <strong>{tanggal(r.startDate)}</strong> sampai <strong>{tanggal(endDate(r))}</strong> ({r.months} bulan).
-                </li>
-                <li>
-                  Sewa <strong>{rupiah(r.rent)}</strong> per bulan. Deposit <strong>{rupiah(r.deposit)}</strong> ditahan di rekening escrow {PARTNER_PJP} dan dikembalikan saat pindah.
-                </li>
-                {r.discounts && r.discounts.length > 0 && (
-                  <li>
-                    Promo: {r.discounts.map((d) => `${d.label} (−${rupiah(d.amount)})`).join(', ')} pada pembayaran awal. Potongan ditanggung Scandinavian Residence, pemilik tetap menerima sewa penuh.
-                  </li>
-                )}
-                <li>Sewa bulan pertama baru diteruskan ke pemilik setelah check-in dan checklist kondisi kamar dikonfirmasi kedua pihak.</li>
-                <li>
-                  Biaya: mahasiswa membayar biaya perlindungan {rupiah(FEES.protectionFee)} sekali; pemilik membayar biaya layanan {rupiah(FEES.monthlyServiceFee)} tiap sewa diteruskan.
-                </li>
-              </ul>
-              <div>
-                <p className="mb-2 text-sm font-semibold">Deposit hanya boleh dipotong jika:</p>
-                <ul className="space-y-1.5 text-sm text-muted">
-                  {r.rules.map((x, i) => (
-                    <li key={i} className="flex gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" /> {x}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <CardHeader icon={<FileText className="h-5 w-5" />} title="Ringkasan perjanjian" description={`No. ${r.code}`} />
+            <CardBody className="space-y-6">
+              <AgreementSummary r={r} studentName={student?.name} ownerName={r.invitedOwner?.name ?? owner?.name} />
               {r.invitedOwner && (
                 <Alert tone="neutral">
                   Pemilik diundang dari luar aplikasi: {r.invitedOwner.name} ({r.invitedOwner.phone}). Dalam demo, undangan diterima oleh akun Ibu Sari.
@@ -434,5 +409,120 @@ function ActionCard({ tone, title, body, children, icon }: { tone: 'info' | 'war
         </div>
       </div>
     </section>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Ringkasan perjanjian (terstruktur, bukan paragraf)
+// ---------------------------------------------------------------------
+function SummaryLabel({ children }: { children: React.ReactNode }) {
+  return <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-muted">{children}</p>
+}
+
+function Party({ role, name, icon }: { role: string; name?: string; icon: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-line bg-bg/50 p-3">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-fjord-light text-fjord" aria-hidden>
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <p className="text-xs text-muted">{role}</p>
+        <p className="truncate font-semibold text-ink">{name ?? '—'}</p>
+      </div>
+    </div>
+  )
+}
+
+function AgreementSummary({ r, studentName, ownerName }: { r: Rental; studentName?: string; ownerName?: string }) {
+  const init = initialPaymentBreakdown(r.rent, r.deposit, r.discounts)
+  const facts: { icon: React.ReactNode; label: string; value: React.ReactNode }[] = [
+    { icon: <BedDouble className="h-4 w-4" />, label: 'Kamar', value: r.roomName },
+    { icon: <CalendarDays className="h-4 w-4" />, label: 'Mulai', value: tanggal(r.startDate) },
+    { icon: <CalendarCheck className="h-4 w-4" />, label: 'Selesai', value: tanggal(endDate(r)) },
+    { icon: <Clock className="h-4 w-4" />, label: 'Lama sewa', value: `${r.months} bulan` },
+  ]
+  const costs: { label: string; note: string; value: number; promo?: boolean }[] = [
+    { label: 'Sewa per bulan', note: 'Dibayar mahasiswa tiap bulan', value: r.rent },
+    { label: 'Deposit', note: `Ditahan di escrow ${PARTNER_PJP}, kembali saat pindah`, value: r.deposit },
+    { label: 'Biaya perlindungan', note: 'Sekali, dibayar mahasiswa', value: FEES.protectionFee },
+    ...(r.discounts ?? []).map((d) => ({ label: d.label, note: 'Potongan pembayaran awal, ditanggung Scandinavian Residence', value: -d.amount, promo: true })),
+  ]
+  const steps = [
+    { title: 'Bayar ke escrow', body: 'Sewa pertama + deposit masuk rekening escrow, belum ke pemilik.' },
+    { title: 'Check-in dikonfirmasi', body: 'Mahasiswa & pemilik mengonfirmasi checklist kondisi kamar.' },
+    { title: 'Sewa diteruskan', body: `Pemilik menerima sewa dikurangi biaya layanan ${rupiah(FEES.monthlyServiceFee)}.` },
+    { title: 'Deposit kembali', body: 'Saat pindah, dikembalikan sesuai aturan potongan di bawah.' },
+  ]
+
+  return (
+    <>
+      <section>
+        <SummaryLabel>Pihak</SummaryLabel>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Party role="Penyewa (mahasiswa)" name={studentName} icon={<UserRound className="h-5 w-5" />} />
+          <Party role="Pemilik kos" name={ownerName} icon={<House className="h-5 w-5" />} />
+        </div>
+      </section>
+
+      <section>
+        <SummaryLabel>Kamar & periode</SummaryLabel>
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {facts.map((f) => (
+            <div key={f.label} className="rounded-xl border border-line p-3">
+              <dt className="flex items-center gap-1.5 text-xs text-muted">
+                <span className="text-fjord" aria-hidden>{f.icon}</span> {f.label}
+              </dt>
+              <dd className="mt-1 text-sm font-semibold text-ink">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section>
+        <SummaryLabel>Biaya</SummaryLabel>
+        <dl className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+          {costs.map((c) => (
+            <div key={c.label} className={cn('flex items-center justify-between gap-4 px-4 py-3', c.promo && 'bg-success-bg/60')}>
+              <dt className="min-w-0">
+                <p className={cn('flex items-center gap-1.5 text-sm font-medium', c.promo ? 'text-success' : 'text-ink')}>
+                  {c.promo && <Tag className="h-3.5 w-3.5" aria-hidden />} {c.label}
+                </p>
+                <p className="text-xs text-muted">{c.note}</p>
+              </dt>
+              <dd className={cn('shrink-0 text-sm font-semibold tabular-nums', c.promo ? 'text-success' : 'text-ink')}>{rupiah(c.value)}</dd>
+            </div>
+          ))}
+          <div className="flex items-center justify-between gap-4 bg-bg/60 px-4 py-3">
+            <dt className="text-sm font-semibold text-ink">Total pembayaran awal</dt>
+            <dd className="text-base font-bold tabular-nums text-ink">{rupiah(init.total)}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section>
+        <SummaryLabel>Alur dana</SummaryLabel>
+        <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {steps.map((s, i) => (
+            <li key={s.title} className="rounded-xl border border-line p-3">
+              <span className="grid h-6 w-6 place-items-center rounded-full bg-fjord text-xs font-bold text-onaccent">{i + 1}</span>
+              <p className="mt-2 text-sm font-semibold text-ink">{s.title}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section>
+        <SummaryLabel>Deposit hanya boleh dipotong jika</SummaryLabel>
+        <ul className="space-y-2">
+          {r.rules.map((x, i) => (
+            <li key={i} className="flex items-start gap-3 rounded-xl border border-line bg-bg/50 p-3 text-sm text-body">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-fjord-light text-xs font-bold text-fjord">{i + 1}</span>
+              <span className="pt-0.5">{x}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   )
 }
