@@ -263,8 +263,8 @@ function heroSlides(total: number): HeroSlide[] {
       ],
     },
     {
-      photo: PHOTOS.room4,
-      alt: 'Kamar terang dengan sofa, meja kayu, dan banyak tanaman hias',
+      photo: PHOTOS.room3,
+      alt: 'Sudut kamar minimalis dengan sofa dan tanaman hias',
       place: 'Rumah Teduh · Kamar T1',
       badge: { tone: 'wood', text: 'Deposit dikembalikan' },
       caption: 'Deposit kembali utuh',
@@ -337,15 +337,13 @@ function HeroCarousel({ total }: { total: number }) {
             aria-hidden={i !== idx}
             className={cn(
               'absolute inset-0 transition-[opacity,transform] duration-[1100ms] ease-out',
-              // Foto baru memudar masuk DI ATAS foto lama; foto lama baru disembunyikan setelahnya,
-              // jadi tidak ada momen dua foto setengah transparan bertumpuk.
-              i === idx ? 'z-10 scale-100 opacity-100' : 'pointer-events-none z-0 scale-110 opacity-0 [transition-delay:1100ms]',
+              i === idx ? 'scale-100 opacity-100' : 'pointer-events-none scale-110 opacity-0',
             )}
           >
             <Photo src={sl.photo} alt={sl.alt} className="h-full w-full" />
           </div>
         ))}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-20 bg-gradient-to-b from-black/30 to-transparent" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/30 to-transparent" aria-hidden />
 
         {/* Panah kiri/kanan */}
         {[
@@ -358,7 +356,7 @@ function HeroCarousel({ total }: { total: number }) {
             onClick={() => go(idx + dir)}
             aria-label={label}
             className={cn(
-              'absolute top-1/2 z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/35 text-white backdrop-blur transition-all hover:scale-110 hover:bg-black/55 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100',
+              'absolute top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/35 text-white backdrop-blur transition-all hover:scale-110 hover:bg-black/55 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100',
               cls,
             )}
           >
@@ -367,7 +365,7 @@ function HeroCarousel({ total }: { total: number }) {
         ))}
 
         {/* Indikator + bar progres */}
-        <div className="absolute left-4 top-4 z-20 flex gap-1.5" role="tablist" aria-label="Pilih contoh">
+        <div className="absolute left-4 top-4 flex gap-1.5" role="tablist" aria-label="Pilih contoh">
           {slides.map((sl, i) => (
             <button
               key={sl.place}
@@ -394,8 +392,8 @@ function HeroCarousel({ total }: { total: number }) {
       <div className="absolute -bottom-6 left-4 right-4 animate-float sm:left-auto sm:right-6 sm:w-80">
         <Card key={idx} className="animate-card-in p-4 shadow-lift" aria-live="polite">
           <div className="flex items-center justify-between gap-2">
-            <p className="min-w-0 truncate text-xs font-medium text-muted">{s.place}</p>
-            <Badge tone={s.badge.tone} className="shrink-0 whitespace-nowrap">{s.badge.text}</Badge>
+            <p className="truncate text-xs font-medium text-muted">{s.place}</p>
+            <Badge tone={s.badge.tone}>{s.badge.text}</Badge>
           </div>
           <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-muted">{s.caption}</p>
           <p className="text-2xl font-bold tabular-nums">{rupiah(s.amount)}</p>
