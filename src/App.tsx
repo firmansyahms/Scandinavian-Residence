@@ -6,6 +6,7 @@ import { nextOnboardingPath } from './store/derive'
 import Landing from './pages/Landing'
 import KosList from './pages/kos/KosList'
 import KosDetail from './pages/kos/KosDetail'
+import KosAll from './pages/kos/KosAll'
 import Help from './pages/Help'
 import NotFound from './pages/NotFound'
 import Login from './pages/onboarding/Login'
@@ -72,6 +73,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/kos" element={<KosList />} />
+        <Route path="/kos/semua" element={<KosAll />} />
         <Route path="/kos/:id" element={<KosDetail />} />
         <Route path="/bantuan" element={<Help />} />
         <Route path="/bantuan/:topic" element={<Help />} />
