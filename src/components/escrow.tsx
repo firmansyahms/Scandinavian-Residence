@@ -207,6 +207,7 @@ export function ChecklistForm({ items, onChange, variant, errors, suggestions = 
                 <div className="flex flex-wrap items-start gap-2">
                   <div className="min-w-[10rem] flex-1">
                     <input
+                      id={`ci-name-${variant}-${i}`}
                       aria-label={`Nama item ${i + 1}`}
                       aria-invalid={!!nameErr || undefined}
                       value={it.item}
@@ -273,12 +274,36 @@ export function ChecklistForm({ items, onChange, variant, errors, suggestions = 
 }
 
 // ---------- Compare in vs out ----------
-export function ConditionCompare({ rental, highlight }: { rental: Rental; highlight?: string[] }) {
+/**
+ * `onlyCheckout`: hanya baris untuk item yang sudah ditambahkan di checklist keluar (pratinjau saat check-out),
+ * bukan seluruh item check-in. `onAdd`: tampilkan tombol "+ Tambah item".
+ */
+export function ConditionCompare({ rental, highlight, onlyCheckout, onAdd }: { rental: Rental; highlight?: string[]; onlyCheckout?: boolean; onAdd?: () => void }) {
   const ins = rental.checkin?.items ?? []
   const outs = (rental.checkout?.items ?? []).filter((o) => o.item.trim())
-  // Gabungan: semua item saat masuk + item baru yang hanya dicatat saat keluar.
-  const names = [...ins.map((a) => a.item), ...outs.map((o) => o.item).filter((n) => !ins.some((a) => normItem(a.item) === normItem(n)))]
-  if (names.length === 0) return <p className="text-sm text-muted">Belum ada item untuk dibandingkan.</p>
+  // Default: gabungan semua item saat masuk + item baru yang hanya dicatat saat keluar.
+  const names = onlyCheckout
+    ? outs.map((o) => o.item)
+    : [...ins.map((a) => a.item), ...outs.map((o) => o.item).filter((n) => !ins.some((a) => normItem(a.item) === normItem(n)))]
+  const addButton = onAdd && (
+    <button
+      type="button"
+      onClick={onAdd}
+      className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line py-3.5 text-sm font-semibold text-fjord transition-colors hover:border-fjord/50 hover:bg-fjord-light/40"
+    >
+      <Plus className="h-4 w-4" /> Tambah item
+    </button>
+  )
+  if (names.length === 0)
+    return (
+      <div className="space-y-3">
+        <div className="rounded-xl border border-dashed border-line px-4 py-8 text-center">
+          <p className="font-semibold text-ink">Belum ada item untuk dibandingkan</p>
+          <p className="mt-1 text-sm text-muted">Item yang kamu tambahkan dan beri nama akan muncul di sini berdampingan dengan kondisi saat masuk.</p>
+        </div>
+        {addButton}
+      </div>
+    )
   return (
     <div className="space-y-3">
       <div className="hidden grid-cols-[120px_1fr_1fr] gap-3 px-1 text-xs font-semibold uppercase tracking-wide text-muted sm:grid">
@@ -286,18 +311,19 @@ export function ConditionCompare({ rental, highlight }: { rental: Rental; highli
         <span>Saat masuk</span>
         <span>Saat keluar</span>
       </div>
-      {names.map((name) => {
+      {names.map((name, idx) => {
         const a = ins.find((x) => normItem(x.item) === normItem(name))
         const b = outs.find((o) => normItem(o.item) === normItem(name))
         const changed = a && b && b.status !== a.status
         return (
-          <div key={normItem(name)} className={cn('grid gap-3 rounded-xl border p-3 sm:grid-cols-[120px_1fr_1fr]', highlight?.includes(name) ? 'border-danger/40 bg-danger-bg/40' : changed ? 'border-warning/40 bg-warning-bg/40' : 'border-line bg-card')}>
+          <div key={`${idx}-${normItem(name)}`} className={cn('grid gap-3 rounded-xl border p-3 sm:grid-cols-[120px_1fr_1fr]', highlight?.includes(name) ? 'border-danger/40 bg-danger-bg/40' : changed ? 'border-warning/40 bg-warning-bg/40' : 'border-line bg-card')}>
             <p className="font-semibold text-ink">{name}</p>
             {a ? <CondCell label="Saat masuk" c={a} /> : <p className="text-sm text-muted">Tidak dicatat saat masuk</p>}
             {b ? <CondCell label="Saat keluar" c={b} /> : <p className="text-sm text-muted">Belum diisi</p>}
           </div>
         )
       })}
+      {addButton}
     </div>
   )
 }

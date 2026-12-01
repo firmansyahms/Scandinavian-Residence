@@ -7,7 +7,7 @@ import { ChecklistForm, ConditionCompare, validateChecklist } from '@/components
 import { useStore } from '@/store/store'
 import { submitCheckout } from '@/store/actions'
 import type { ChecklistItem } from '@/store/types'
-import { dateInputValue, addDays } from '@/lib/utils'
+import { dateInputValue, addDays, uid } from '@/lib/utils'
 import { rupiah } from '@/lib/format'
 import NotFound from '../NotFound'
 import { useRentalParam } from './helpers'
@@ -76,9 +76,22 @@ export default function CheckOut() {
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="Perbandingan: saat masuk vs saat keluar" description="Pratinjau yang akan dilihat pemilik dan Tim Mediasi." />
+          <CardHeader title="Perbandingan: saat masuk vs saat keluar" description="Pratinjau yang akan dilihat pemilik dan Tim Mediasi. Hanya item yang sudah kamu tambahkan." />
           <CardBody>
-            <ConditionCompare rental={preview} />
+            <ConditionCompare
+              rental={preview}
+              onlyCheckout
+              onAdd={() => {
+                // Tambah item kosong ke checklist keluar, lalu bawa pengguna ke kolom namanya.
+                const i = items.length
+                setItems([...items, { id: uid('ci'), item: '', status: 'baik', note: '' }])
+                setTimeout(() => {
+                  const el = document.getElementById(`ci-name-keluar-${i}`)
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                  el?.focus({ preventScroll: true })
+                }, 50)
+              }}
+            />
           </CardBody>
         </Card>
         <Card>
