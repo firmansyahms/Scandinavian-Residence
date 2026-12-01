@@ -39,6 +39,8 @@ import CsChatPage from './pages/app/CsChat'
 import { DataRequestsPage, UsersPage } from './pages/app/Company'
 import PromosPage from './pages/app/Promos'
 import MyVouchers from './pages/app/MyVouchers'
+import RiskPage from './pages/app/Risk'
+import BusinessSim from './pages/app/BusinessSim'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { me, state } = useStore()
@@ -114,6 +116,8 @@ export default function App() {
           <Route path="pengguna" element={<UsersPage />} />
           <Route path="promo" element={<PromosPage />} />
           <Route path="voucher" element={<MyVouchers />} />
+          <Route path="risiko" element={<RiskPage />} />
+          <Route path="simulasi" element={<BusinessSim />} />
           <Route path="*" element={<NotFound inApp />} />
         </Route>
         <Route path="*" element={<NotFound />} />

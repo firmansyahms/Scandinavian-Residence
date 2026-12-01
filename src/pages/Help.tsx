@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import {
   ArrowRight, BadgeCheck, Building2, Camera, ChevronDown, ChevronRight, FileSignature, FileText, Fingerprint, Headset, KeyRound, Landmark, LayoutGrid,
-  Mail, MessageSquareWarning, MessagesSquare, ReceiptText, Lock, Search, ShieldCheck, Wallet, Workflow,
+  Mail, MessageSquareWarning, MessagesSquare, ReceiptText, Lock, Scale, Search, ShieldCheck, Wallet, Workflow,
 } from 'lucide-react'
 import { Card } from '@/components/ui'
 import { Reveal } from '@/components/common'
@@ -60,6 +60,7 @@ const TOPICS: Topic[] = [
       { heading: 'Pemilik Kos', articles: [{ slug: 'pemilik', title: 'Syarat dan Ketentuan Layanan untuk Pemilik Kos', Content: TermsOwner }] },
     ],
   },
+  { slug: 'regulasi', label: 'Regulasi & Kepatuhan', icon: Scale, question: 'Apakah layanan ini diawasi regulator?', Content: Regulation },
   { slug: 'pengaduan', label: 'Pengaduan', icon: MessageSquareWarning, question: 'Bagaimana cara mengajukan pengaduan?', Content: Complaint },
   { slug: 'hubungi-kami', label: 'Hubungi Kami', icon: Headset, Content: Contact },
 ]
@@ -431,6 +432,122 @@ function Security() {
         <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden />
         Dirancang mengacu pada PBI No. 10/2025 dan PBI No. 6/2026. Prototype ini belum memiliki izin dan tidak memproses dana sungguhan.
       </p>
+    </>
+  )
+}
+
+// =====================================================================
+// Regulasi & Kepatuhan
+// =====================================================================
+function Regulation() {
+  const dataFlow = [
+    { t: 'Mahasiswa / Pemilik', d: 'Nama, email, HP, NIK, foto KTP & selfie, data sewa' },
+    { t: 'Scandinavian Residence', d: 'Simpan data minimum, catat persetujuan & log aktivitas' },
+    { t: 'Mitra e-KYC', d: 'Hanya data identitas, untuk verifikasi wajah & NIK' },
+    { t: 'PJP mitra (escrow)', d: 'Nama, nominal, nomor VA; tanpa foto KTP' },
+    { t: 'Pihak lawan transaksi', d: 'Pemilik hanya melihat nama & HP penyewa; NIK disamarkan' },
+  ]
+  return (
+    <>
+      <p>
+        Ringkasan bagaimana Scandinavian Residence dirancang agar patuh pada aturan sektor keuangan dan pelindungan data. Ini prototype tugas kuliah: belum memiliki izin dan tidak memproses dana atau data sungguhan.
+      </p>
+
+      <section>
+        <h3>1. Model bisnis & perizinan</h3>
+        <ul>
+          <li>
+            <strong>Kami tidak memegang dana.</strong> Sewa pertama dan deposit masuk ke rekening penampungan (escrow) milik <strong>Penyedia Jasa Pembayaran (PJP) mitra berizin Bank Indonesia</strong>. Kami hanya memberi instruksi kapan dana diteruskan atau dikembalikan.
+          </li>
+          <li>
+            Platform terdaftar sebagai <strong>Penyelenggara Sistem Elektronik (PSE) lingkup privat</strong> sesuai PP No. 71 Tahun 2019.
+          </li>
+          <li>
+            Karena layanan escrow untuk sewa kos adalah inovasi di sektor keuangan, kami mengajukan diri ke <strong>Inovasi Teknologi Sektor Keuangan (ITSK) OJK</strong> dan mengikuti <strong>regulatory sandbox</strong> sebelum beroperasi penuh.
+          </li>
+          <li>Pengaturan sistem pembayaran dan pelindungan konsumen Bank Indonesia diikuti lewat PJP mitra.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h3>2. Jalur masuk pasar</h3>
+        <ol className="list-decimal space-y-1.5 pl-5">
+          <li><strong>Prototype & uji pengguna</strong> dengan data tiruan (tahap saat ini).</li>
+          <li><strong>Kemitraan PJP berizin</strong> untuk rekening escrow dan VA/QRIS, serta mitra e-KYC.</li>
+          <li><strong>Pendaftaran PSE</strong> dan pengajuan <strong>sandbox OJK</strong>; uji terbatas di 1–2 kota kampus.</li>
+          <li><strong>Perluasan bertahap</strong> ke kota kampus lain setelah evaluasi sandbox dan rekomendasi regulator.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h3>3. Alur data</h3>
+        <ol className="grid gap-2 sm:grid-cols-5">
+          {dataFlow.map((x, i) => (
+            <li key={x.t} className="relative rounded-xl border border-line bg-card p-3 text-sm">
+              <span className="text-xs font-bold text-fjord">{i + 1}</span>
+              <p className="font-semibold text-ink">{x.t}</p>
+              <p className="mt-0.5 text-xs text-muted">{x.d}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-2 text-sm">
+          Setiap pemrosesan didasarkan pada persetujuan yang bisa ditarik (UU No. 27 Tahun 2022). Pengguna bisa mengunduh dan meminta penghapusan data; catatan transaksi yang wajib diarsipkan disimpan tanpa identitas.
+        </p>
+      </section>
+
+      <section>
+        <h3>4. Penagihan beretika</h3>
+        <ul>
+          <li>Tidak ada pinjaman atau bunga: yang ditagih hanya sewa bulanan sesuai perjanjian.</li>
+          <li>Pengingat hanya lewat aplikasi, email, dan SMS: H-3, H+1, dan H+7 dari jatuh tempo, pukul 08.00–20.00.</li>
+          <li>Tanpa ancaman, kata kasar, atau mempermalukan; tidak menghubungi kontak darurat, keluarga, atau kampus.</li>
+          <li>Tidak ada denda tersembunyi; semua biaya tercantum di perjanjian dan halaman Biaya.</li>
+          <li>Keberatan atas tagihan bisa diajukan lewat Pengaduan dan dimediasi oleh tim netral.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h3>5. APU-PPT</h3>
+        <ul>
+          <li><strong>Uji tuntas (CDD):</strong> semua mahasiswa dan pemilik melalui e-KYC sebelum transaksi pertama.</li>
+          <li><strong>Uji tuntas lanjutan (EDD):</strong> pembayaran di atas ambang, pembayar pihak ketiga, atau pola transaksi tidak wajar ditinjau manual.</li>
+          <li><strong>Screening:</strong> nama dicocokkan dengan daftar terduga teroris dan organisasi teroris (DTTOT) serta daftar pendanaan proliferasi senjata pemusnah massal (DPPSPM).</li>
+          <li><strong>Pelaporan:</strong> transaksi mencurigakan dilaporkan ke PPATK; dokumen disimpan minimal 5 tahun.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h3>6. Manajemen risiko</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            { t: 'Kredit', d: 'Tidak ada pinjaman. Sewa pertama & deposit dibayar di muka ke escrow, jadi perusahaan tidak menanggung gagal bayar.' },
+            { t: 'Fraud', d: 'e-KYC dua pihak, verifikasi kos sebelum tayang, dana baru diteruskan setelah check-in, laporan kamar fiktif = dana kembali.' },
+            { t: 'Operasional', d: 'SLA pengaduan, rekonsiliasi harian dengan PJP, log aktivitas yang tidak bisa diubah, rencana kelangsungan usaha.' },
+            { t: 'Siber', d: 'OTP + PIN, enkripsi saat dikirim & disimpan, hak akses per peran, uji penetrasi berkala.' },
+          ].map((x) => (
+            <div key={x.t} className="rounded-xl border border-line bg-card p-4">
+              <p className="font-semibold text-ink">Risiko {x.t.toLowerCase()}</p>
+              <p className="mt-1 text-sm text-muted">{x.d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h3>Acuan regulasi</h3>
+        <ul>
+          <li>UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi</li>
+          <li>UU No. 8 Tahun 2010 tentang Pencegahan dan Pemberantasan Tindak Pidana Pencucian Uang</li>
+          <li>UU No. 9 Tahun 2013 tentang Pencegahan dan Pemberantasan Tindak Pidana Pendanaan Terorisme</li>
+          <li>PP No. 71 Tahun 2019 tentang Penyelenggaraan Sistem dan Transaksi Elektronik</li>
+          <li>Ketentuan Bank Indonesia tentang sistem pembayaran dan pelindungan konsumen (PBI No. 10/2025 dan PBI No. 6/2026)</li>
+          <li>Ketentuan OJK tentang Inovasi Teknologi Sektor Keuangan dan pelindungan konsumen sektor jasa keuangan</li>
+        </ul>
+        <p className="flex items-start gap-2 rounded-xl border border-line bg-card p-4 text-sm text-muted">
+          <Landmark className="mt-0.5 h-5 w-5 shrink-0 text-fjord" aria-hidden />
+          Status dan nomor regulasi perlu dicek ulang di situs resmi ojk.go.id dan bi.go.id sebelum dikutip di proposal.
+        </p>
+      </section>
     </>
   )
 }

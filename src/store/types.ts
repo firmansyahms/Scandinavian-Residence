@@ -1,4 +1,5 @@
 import type { Voucher } from '@/config/promos'
+import type { RiskReview } from '@/config/risk'
 export type Role = 'mahasiswa' | 'pemilik' | 'mediasi' | 'perusahaan'
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -297,6 +298,8 @@ export interface DemoState {
   vouchers?: Voucher[]
   /** Kode voucher bawaan yang pernah dimasukkan ke data ini (agar voucher bawaan baru ikut muncul, tapi yang dihapus tidak kembali) */
   seededVouchers?: string[]
+  /** Keputusan Tim Perusahaan atas peringatan risiko (id peringatan -> keputusan) */
+  riskReviews?: Record<string, RiskReview>
   session: { userId: string | null; activeByRole: Record<Role, string | null>; pendingOtp?: boolean; /** Masuk dengan akun demo: boleh ganti peran */ demoMode?: boolean; /** Akun demo sedang "lihat sebagai pengguna": fitur demo disembunyikan */ viewAs?: boolean }
   counters: { tx: number; ticket: number; rental: number }
 }

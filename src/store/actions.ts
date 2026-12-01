@@ -212,6 +212,22 @@ export function savePin(s: DemoState, userId: string, pin: string) {
   u.pinDone = true
 }
 
+// ---------------- Risiko & kepatuhan (Tim Perusahaan) ----------------
+
+/** Tinjau peringatan risiko: aman (false positive), dilaporkan (LTKM ke PPATK, simulasi), atau ditindaklanjuti. */
+export function reviewRiskAlert(s: DemoState, staffId: string, alertId: string, status: 'aman' | 'dilaporkan' | 'ditindaklanjuti', note?: string) {
+  if (getUser(s, staffId)?.role !== 'perusahaan') return
+  s.riskReviews = { ...(s.riskReviews ?? {}), [alertId]: { status, note: note?.trim() || undefined, at: now(), by: staffId } }
+}
+
+/** Buka kembali peringatan yang sudah ditinjau. */
+export function reopenRiskAlert(s: DemoState, staffId: string, alertId: string) {
+  if (getUser(s, staffId)?.role !== 'perusahaan' || !s.riskReviews) return
+  const next = { ...s.riskReviews }
+  delete next[alertId]
+  s.riskReviews = next
+}
+
 // ---------------- Promo (Tim Perusahaan) ----------------
 
 function isCompany(s: DemoState, staffId: string) {

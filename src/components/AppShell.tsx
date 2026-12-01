@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookOpenCheck, Check, ChevronDown, Eye, EyeOff, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, Plus, Search, MessagesSquare, RotateCcw, ShieldCheck, Ticket, UserRound, Users, Wallet, X } from 'lucide-react'
+import { Bell, BookOpenCheck, Calculator, ShieldAlert, Check, ChevronDown, Eye, EyeOff, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, Plus, Search, MessagesSquare, RotateCcw, ShieldCheck, Ticket, UserRound, Users, Wallet, X } from 'lucide-react'
 import { Logo } from './common'
 import { ThemeToggle } from '@/lib/theme'
 import { Button, Dialog, Field, Input } from './ui'
@@ -9,6 +9,7 @@ import { useStore } from '@/store/store'
 import { createDemoAccount, demoTools, findAccount, isDemoAccount, logout, setViewAs, pendingDataRequests, markAllRead, switchAccount, switchableAccounts, switchRole } from '@/store/actions'
 import { ROLE_LABEL, type DemoState, type Role, type User } from '@/store/types'
 import { billStatus } from '@/store/derive'
+import { openAlertCount } from '@/config/risk'
 import { nextAction, visibleRentals } from '@/pages/app/helpers'
 import { tanggalWaktu } from '@/lib/format'
 import { cn, isValidPhone } from '@/lib/utils'
@@ -34,6 +35,7 @@ function navBadges(state: DemoState, me: User): Record<string, number> {
   const chats = state.csChats ?? []
   if (me.role === 'perusahaan') {
     add('/app/permintaan-data', pendingDataRequests(state).length)
+    add('/app/risiko', openAlertCount(state))
     return b
   }
   if (me.role === 'mediasi') {
@@ -66,6 +68,8 @@ function navFor(role: Role): NavItem[] {
     return [
       { to: '/app', label: 'Dashboard', short: 'Beranda', icon: LayoutDashboard, end: true },
       { to: '/app/permintaan-data', label: 'Permintaan Data', short: 'Data', icon: ShieldCheck },
+      { to: '/app/risiko', label: 'Risiko & Kepatuhan', short: 'Risiko', icon: ShieldAlert },
+      { to: '/app/simulasi', label: 'Simulasi Bisnis', short: 'Simulasi', icon: Calculator },
       { to: '/app/pengguna', label: 'Pengguna', short: 'Pengguna', icon: Users },
       { to: '/app/promo', label: 'Promo', short: 'Promo', icon: Ticket },
       { to: '/app/profil', label: 'Profil & Privasi', short: 'Profil', icon: UserRound },
@@ -435,7 +439,7 @@ export default function AppShell() {
   const [resetOpen, setResetOpen] = useState(false)
   useEffect(() => setMoreOpen(false), [loc.pathname])
   if (!me) return null
-  const bottomPaths = ['/app', '/app/sewa', '/app/pembayaran', '/app/riwayat', '/app/sengketa', '/app/permintaan-data', '/app/pengguna']
+  const bottomPaths = ['/app', '/app/sewa', '/app/pembayaran', '/app/riwayat', '/app/sengketa', '/app/permintaan-data', '/app/risiko', '/app/pengguna']
   const items = navFor(me.role)
   const badges = navBadges(state, me)
   const moreBadge = items.filter((i) => !bottomPaths.includes(i.to)).reduce((sum, i) => sum + (badges[i.to] ?? 0), 0)
