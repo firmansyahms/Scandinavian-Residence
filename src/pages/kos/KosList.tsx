@@ -346,6 +346,13 @@ function Vouchers() {
   const { me, act, state } = useStore()
   // Promo dikelola Tim Perusahaan: tampilkan yang aktif & belum berakhir
   const vouchers = (state.vouchers ?? VOUCHERS).filter((v) => voucherStatus(v) === 'aktif')
+  // Maks. 4 voucher per slide
+  const PER_PAGE = 4
+  const pages = Array.from({ length: Math.ceil(vouchers.length / PER_PAGE) }, (_, i) => vouchers.slice(i * PER_PAGE, i * PER_PAGE + PER_PAGE))
+  const [pageRaw, setPage] = useState(0)
+  const page = Math.min(pageRaw, Math.max(0, pages.length - 1))
+  const go = (n: number) => setPage(Math.max(0, Math.min(pages.length - 1, n)))
+  const touchX = useRef<number | null>(null)
   // Klaim disimpan per akun: tiap akun punya daftar voucher sendiri
   const claimed = me?.claimedVouchers ?? []
 
@@ -366,42 +373,104 @@ function Vouchers() {
 
   return (
     <section aria-labelledby="voucher-title" className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
-      <SectionTitle icon={Ticket} eyebrow="Tiket promo" title="Klaim voucher, hemat lebih banyak" />
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-        {vouchers.map((v, i) => {
-          const done = claimed.includes(v.code)
-          return (
-            <Reveal as="li" key={v.code} delay={(i % 2) * 90}>
-              <div className="group relative flex overflow-hidden rounded-2xl border border-line bg-card shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
-                {/* Sobekan tiket */}
-                <div className={cn('relative flex w-28 shrink-0 flex-col items-center justify-center px-3 py-5 text-center sm:w-32', TICKET_TONE[v.tone])}>
-                  <Gift className="h-5 w-5 opacity-90 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" aria-hidden />
-                  <span className="mt-1 text-[11px] font-semibold uppercase tracking-wide opacity-90">Diskon</span>
-                  <span className="text-2xl font-extrabold leading-tight">{v.value}</span>
-                  {/* takik */}
-                  <span className="absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full bg-bg" aria-hidden />
-                  <span className="absolute -bottom-2.5 -right-2.5 h-5 w-5 rounded-full bg-bg" aria-hidden />
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col border-l-2 border-dashed border-line p-4">
-                  <p className="font-semibold text-ink">{v.title}</p>
-                  <p className="mt-0.5 text-sm text-body">{v.desc}</p>
-                  {v.minSpend && <p className="mt-1 text-xs text-muted">{v.minSpend}</p>}
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-                    <span className="rounded-md border border-dashed border-fjord/40 bg-fjord-light/40 px-2 py-1 font-mono text-xs font-bold tracking-wider text-fjord">{v.code}</span>
-                    <button
-                      onClick={() => claim(v)}
-                      className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold transition-all active:scale-95', done ? 'bg-success-bg text-success' : 'bg-fjord text-onaccent hover:bg-fjord-dark')}
-                    >
-                      {done ? <><Check className="h-4 w-4" /> Diklaim</> : <><Copy className="h-4 w-4" /> Klaim</>}
-                    </button>
-                  </div>
-                  <p className="mt-2 text-[11px] text-muted">Berlaku s.d. {v.validUntil}</p>
-                </div>
-              </div>
-            </Reveal>
+      <SectionTitle
+        icon={Ticket}
+        eyebrow="Tiket promo"
+        title="Klaim voucher, hemat lebih banyak"
+        action={
+          pages.length > 1 && (
+            <div className="flex items-center gap-2">
+              <span className="text-sm tabular-nums text-muted">
+                {page + 1} / {pages.length}
+              </span>
+              <button type="button" onClick={() => go(page - 1)} disabled={page === 0} aria-label="Voucher sebelumnya" className="grid h-9 w-9 place-items-center rounded-full border border-line bg-card text-ink transition-all hover:border-fjord/50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button type="button" onClick={() => go(page + 1)} disabled={page === pages.length - 1} aria-label="Voucher berikutnya" className="grid h-9 w-9 place-items-center rounded-full border border-line bg-card text-ink transition-all hover:border-fjord/50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           )
-        })}
-      </ul>
+        }
+      />
+
+      {/* Maks. 4 voucher per slide; slide bergeser ke samping (motion-ok: tetap beranimasi walau "kurangi gerakan" aktif) */}
+      <div
+        className="motion-ok -my-1 mt-5 overflow-hidden py-1"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Daftar voucher"
+        tabIndex={pages.length > 1 ? 0 : undefined}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') go(page - 1)
+          if (e.key === 'ArrowRight') go(page + 1)
+        }}
+        onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+        onTouchEnd={(e) => {
+          if (touchX.current === null) return
+          const dx = e.changedTouches[0].clientX - touchX.current
+          if (Math.abs(dx) > 40) go(page + (dx < 0 ? 1 : -1))
+          touchX.current = null
+        }}
+      >
+        <div className="flex transition-transform duration-500 ease-[cubic-bezier(.2,.7,.2,1)]" style={{ transform: `translateX(-${page * 100}%)` }}>
+          {pages.map((list, pi) => (
+            <ul key={pi} aria-hidden={pi !== page} className="grid w-full shrink-0 auto-rows-fr gap-4 sm:grid-cols-2">
+              {list.map((v, i) => {
+                const done = claimed.includes(v.code)
+                return (
+                  // key berisi halaman aktif: tiket di slide baru muncul berurutan
+                  <li key={`${v.code}-${pi === page ? page : 'off'}`} className={cn('h-full', pi === page && 'animate-fade-up')} style={{ animationDelay: `${i * 80}ms` }}>
+                    <div className="group relative flex h-full overflow-hidden rounded-2xl border border-line bg-card shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
+                      {/* Sobekan tiket */}
+                      <div className={cn('relative flex w-28 shrink-0 flex-col items-center justify-center px-3 py-5 text-center sm:w-32', TICKET_TONE[v.tone])}>
+                        <Gift className="h-5 w-5 opacity-90 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" aria-hidden />
+                        <span className="mt-1 text-[11px] font-semibold uppercase tracking-wide opacity-90">Diskon</span>
+                        <span className="text-2xl font-extrabold leading-tight">{v.value}</span>
+                        {/* takik */}
+                        <span className="absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full bg-bg" aria-hidden />
+                        <span className="absolute -bottom-2.5 -right-2.5 h-5 w-5 rounded-full bg-bg" aria-hidden />
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col border-l-2 border-dashed border-line p-4">
+                        <p className="truncate font-semibold text-ink">{v.title}</p>
+                        <p className="mt-0.5 line-clamp-2 text-sm text-body">{v.desc}</p>
+                        {v.minSpend && <p className="mt-1 line-clamp-2 text-xs text-muted">{v.minSpend}</p>}
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
+                          <span className="rounded-md border border-dashed border-fjord/40 bg-fjord-light/40 px-2 py-1 font-mono text-xs font-bold tracking-wider text-fjord">{v.code}</span>
+                          <button
+                            onClick={() => claim(v)}
+                            tabIndex={pi === page ? 0 : -1}
+                            className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-sm font-semibold transition-all active:scale-95', done ? 'bg-success-bg text-success' : 'bg-fjord text-onaccent hover:bg-fjord-dark')}
+                          >
+                            {done ? <><Check className="h-4 w-4" /> Diklaim</> : <><Copy className="h-4 w-4" /> Klaim</>}
+                          </button>
+                        </div>
+                        <p className="mt-2 text-[11px] text-muted">Berlaku s.d. {v.validUntil}</p>
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          ))}
+        </div>
+      </div>
+
+      {pages.length > 1 && (
+        <div className="mt-4 flex justify-center gap-1.5" role="tablist" aria-label="Halaman voucher">
+          {pages.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={i === page}
+              aria-label={`Halaman voucher ${i + 1}`}
+              onClick={() => go(i)}
+              className={cn('h-2 rounded-full transition-all duration-300', i === page ? 'w-7 bg-fjord' : 'w-2 bg-line hover:bg-muted')}
+            />
+          ))}
+        </div>
+      )}
       <p className="mt-3 text-xs text-muted">Promo simulasi untuk prototype. Syarat dan ketentuan promo berlaku.</p>
     </section>
   )
