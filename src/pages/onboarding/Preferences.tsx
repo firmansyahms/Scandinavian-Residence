@@ -31,7 +31,16 @@ export default function Preferences() {
   const advancing = useRef(false)
 
   // Peran tanpa kuesioner (mis. Tim Mediasi): langsung lanjut
-  const done = (to?: string) => nav(to ?? (editing ? '/app/profil' : takeReturnTo() ?? '/app'), { replace: true })
+  /**
+   * Tujuan setelah selesai/lewati: mahasiswa langsung ke Cari Kos (difilter ke kampusnya bila dijawab),
+   * peran lain ke dasbor. Jika datang dari halaman kos (returnTo), kembali ke sana.
+   */
+  const landing = (a: Record<string, string[]>) => {
+    if (me!.role !== 'mahasiswa') return '/app'
+    const kampus = a.kampus?.[0]
+    return kampus ? `/kos?lokasi=${kampus}` : '/kos'
+  }
+  const done = (final: Record<string, string[]> = answers) => nav(editing ? '/app/profil' : takeReturnTo() ?? landing(final), { replace: true })
   useEffect(() => {
     if (questions.length === 0) done()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -44,8 +53,8 @@ export default function Preferences() {
 
   const finish = (final: Record<string, string[]>) => {
     act((s) => savePreferences(s, me!.id, final))
-    toast(editing ? 'Preferensi diperbarui.' : 'Terima kasih! Kami akan menyesuaikan rekomendasi kos untukmu.')
-    done()
+    toast(editing ? 'Preferensi diperbarui.' : me!.role === 'mahasiswa' ? 'Terima kasih! Ini kos yang bisa kamu lihat sekarang.' : 'Terima kasih! Profil kosmu tersimpan.')
+    done(final)
   }
   const skipAll = () => {
     if (!editing) act((s) => savePreferences(s, me!.id, null))
