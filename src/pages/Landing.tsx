@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Building2, CheckCircle2, GraduationCap, Headset, Lock, Mail, Menu,
-  Ghost, Scissors, Send, X, Clock, UserPlus, UserCheck, Scale, LayoutDashboard, ShieldCheck, BadgeCheck, KeyRound, ArrowRight,
+  Ghost, Scissors, Send, X, Clock, UserPlus, UserCheck, Scale, LayoutDashboard, ShieldCheck, BadgeCheck, KeyRound, ArrowRight, ChevronDown, LogOut, UserRound,
 } from 'lucide-react'
 import { useStore } from '@/store/store'
+import { logout } from '@/store/actions'
+import { ROLE_LABEL } from '@/store/types'
 import { cn } from '@/lib/utils'
 import { Accordion, Badge, ButtonLink, Card } from '@/components/ui'
 import { Logo, Photo, Reveal, useToast } from '@/components/common'
@@ -66,15 +68,15 @@ export function SiteHeader() {
         <Link to="/" aria-label="Scandinavian Residence, beranda">
           <Logo />
         </Link>
-        <nav aria-label="Navigasi utama" className="hidden items-center gap-8 md:flex">
-          {NAV.map((n) => navLink(n, 'text-sm font-medium text-muted hover:text-ink'))}
-        </nav>
+        {/* Menu, tema, dan akun dikelompokkan di kanan */}
         <div className="hidden items-center gap-1.5 md:flex">
+          <nav aria-label="Navigasi utama" className="mr-3 flex items-center gap-7">
+            {NAV.map((n) => navLink(n, 'text-sm font-medium text-muted hover:text-ink'))}
+          </nav>
+          <span className="mr-1 h-6 w-px bg-line" aria-hidden />
           <ThemeToggle />
           {me ? (
-            <ButtonLink to="/app" size="sm">
-              <LayoutDashboard className="h-4 w-4" /> Buka Dasbor
-            </ButtonLink>
+            <ProfileMenu />
           ) : (
             <>
               <ButtonLink to="/masuk" variant="ghost" size="sm">
@@ -97,9 +99,18 @@ export function SiteHeader() {
         <nav aria-label="Navigasi utama (HP)" className="animate-slide-down border-t border-line bg-bg px-4 pb-4 md:hidden">
           {NAV.map((n) => navLink(n, 'block border-b border-line py-3 text-sm font-medium'))}
           {me ? (
-            <ButtonLink to="/app" className="mt-4 w-full">
-              Buka Dasbor
-            </ButtonLink>
+            <div className="mt-4 space-y-3">
+              <div className="flex items-center gap-3 rounded-xl border border-line bg-card p-3">
+                <Avatar name={me.name} />
+                <div className="min-w-0 leading-tight">
+                  <p className="truncate text-sm font-semibold text-ink">{me.name}</p>
+                  <p className="text-xs text-muted">Masuk sebagai {ROLE_LABEL[me.role]}</p>
+                </div>
+              </div>
+              <ButtonLink to="/app" className="w-full">
+                <LayoutDashboard className="h-4 w-4" /> Buka Dasbor
+              </ButtonLink>
+            </div>
           ) : (
             <div className="mt-4 grid grid-cols-2 gap-2">
               <ButtonLink to="/masuk" variant="outline">Masuk</ButtonLink>
@@ -109,6 +120,91 @@ export function SiteHeader() {
         </nav>
       )}
     </header>
+  )
+}
+
+function Avatar({ name, className }: { name: string; className?: string }) {
+  return (
+    <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-wood-light text-sm font-bold text-wood-ink', className)} aria-hidden>
+      {name.replace(/^(Ibu|Pak|Bu)\s/, '').charAt(0)}
+    </span>
+  )
+}
+
+/** Tombol profil di navbar publik: menandakan sudah login, berisi pintasan dasbor, profil, dan keluar. */
+function ProfileMenu() {
+  const { me, act } = useStore()
+  const nav = useNavigate()
+  const toast = useToast()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  if (!me) return null
+  const item = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-body hover:bg-subtle hover:text-ink'
+  return (
+    <div ref={ref} className="relative ml-1">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Akun: ${me.name}`}
+        className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-2.5 transition-colors hover:bg-subtle"
+      >
+        <span className="relative">
+          <Avatar name={me.name} className="h-8 w-8" />
+          {/* titik hijau: sedang login */}
+          <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-bg bg-success" aria-hidden />
+        </span>
+        <span className="hidden max-w-[9rem] truncate text-sm font-semibold text-ink lg:block">{me.name}</span>
+        <ChevronDown className={cn('h-4 w-4 text-muted transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-64 animate-scale-in rounded-xl border border-line bg-card p-1.5 shadow-xl">
+          <div className="flex items-center gap-3 border-b border-line px-3 pb-3 pt-2">
+            <Avatar name={me.name} />
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-sm font-semibold text-ink">{me.name}</p>
+              <p className="truncate text-xs text-muted">{me.email}</p>
+              <p className="mt-0.5 text-xs font-medium text-success">Masuk sebagai {ROLE_LABEL[me.role]}</p>
+            </div>
+          </div>
+          <div className="pt-1.5">
+            <Link role="menuitem" to="/app" className={item} onClick={() => setOpen(false)}>
+              <LayoutDashboard className="h-4 w-4" /> Buka Dasbor
+            </Link>
+            <Link role="menuitem" to="/app/profil" className={item} onClick={() => setOpen(false)}>
+              <UserRound className="h-4 w-4" /> Profil & Privasi
+            </Link>
+            <button
+              role="menuitem"
+              type="button"
+              className={cn(item, 'text-danger hover:bg-danger-bg hover:text-danger')}
+              onClick={() => {
+                setOpen(false)
+                act(logout)
+                toast('Kamu sudah keluar.')
+                nav('/')
+              }}
+            >
+              <LogOut className="h-4 w-4" /> Keluar
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
 
