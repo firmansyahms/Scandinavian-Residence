@@ -1,5 +1,5 @@
 import { FEES, initialPaymentBreakdown, ownerNet } from '@/config/fees'
-import { PARTNER_BANK, SLA, DEMO_ACCOUNT } from '@/config/app'
+import { PARTNER_BANK, SLA, DEMO_ACCOUNT, DEMO_PIN } from '@/config/app'
 import { rupiah } from '@/lib/format'
 import { addDays, addMonths, uid } from '@/lib/utils'
 import { PHOTOS } from '@/lib/images'
@@ -134,6 +134,27 @@ export function switchAccount(s: DemoState, userId: string) {
   markSeen(s)
   s.session.userId = u.id
   s.session.activeByRole[u.role] = u.id
+}
+
+/**
+ * Akun demo: buat akun baru dengan peran tertentu yang langsung siap dipakai
+ * (OTP, persetujuan, e-KYC, PIN dianggap selesai; PIN = PIN demo), lalu pindah ke akun itu.
+ */
+export function createDemoAccount(s: DemoState, data: { role: Exclude<Role, 'perusahaan'>; name: string; email: string; phone: string }) {
+  if (!s.session.demoMode) return
+  const at = now()
+  const id = uid('u')
+  const user: User = {
+    id, role: data.role, name: data.name.trim(), email: data.email.trim().toLowerCase(), phone: data.phone.replace(/[\s-]/g, ''),
+    nik: Array.from({ length: 16 }, (_, i) => (i === 0 ? 3 : Math.floor(Math.random() * 10))).join(''),
+    pin: DEMO_PIN, otpVerified: true, consentDone: true, kycDone: true, pinDone: true,
+    consents: consentTemplate(data.role, at), kyc: { verifiedAt: at }, loginHistory: [], dataRequests: [], isDemo: true,
+    campus: data.role === 'mahasiswa' ? 'Universitas Nusantara Raya (fiktif)' : undefined,
+    payoutAccount: data.role === 'pemilik' ? `${PARTNER_BANK} ****${String(Math.floor(1000 + Math.random() * 9000))}` : undefined,
+  }
+  s.users.push(user)
+  switchAccount(s, id)
+  return id
 }
 
 export function logout(s: DemoState) {

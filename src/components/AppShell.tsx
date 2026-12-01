@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookOpenCheck, Check, ChevronDown, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, MessagesSquare, RotateCcw, ShieldCheck, UserRound, Users, Wallet, X } from 'lucide-react'
+import { Bell, BookOpenCheck, Check, ChevronDown, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, Plus, MessagesSquare, RotateCcw, ShieldCheck, UserRound, Users, Wallet, X } from 'lucide-react'
 import { Logo } from './common'
 import { ThemeToggle } from '@/lib/theme'
-import { Button, Dialog } from './ui'
+import { Button, Dialog, Field, Input } from './ui'
 import { useToast } from './common'
 import { useStore } from '@/store/store'
-import { logout, markAllRead, switchAccount, switchableAccounts, switchRole } from '@/store/actions'
+import { createDemoAccount, findAccount, isDemoAccount, logout, markAllRead, switchAccount, switchableAccounts, switchRole } from '@/store/actions'
 import { ROLE_LABEL, type Role } from '@/store/types'
 import { tanggalWaktu } from '@/lib/format'
-import { cn } from '@/lib/utils'
+import { cn, isValidPhone } from '@/lib/utils'
 import { ScenarioSteps } from '@/pages/app/Scenario'
 
 interface NavItem {
@@ -148,11 +148,84 @@ function Initial({ name, className }: { name: string; className?: string }) {
 }
 
 /** Profil di header: bisa diklik. Akun demo bisa ganti ke akun lain dengan peran yang sama. */
+/** Akun demo: tambah akun baru dengan peran yang sedang aktif, langsung siap dipakai. */
+function AddAccountDialog({ open, onClose, role }: { open: boolean; onClose: () => void; role: Exclude<Role, 'perusahaan'> }) {
+  const { state, act } = useStore()
+  const nav = useNavigate()
+  const toast = useToast()
+  const empty = { name: '', email: '', phone: '' }
+  const [form, setForm] = useState(empty)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const label = ROLE_LABEL[role]
+  const close = () => {
+    setForm(empty)
+    setErrors({})
+    onClose()
+  }
+  const set = (k: keyof typeof empty, v: string) => {
+    setForm({ ...form, [k]: v })
+    setErrors({ ...errors, [k]: '' })
+  }
+  const submit = () => {
+    const er: Record<string, string> = {}
+    if (form.name.trim().length < 3) er.name = 'Isi nama minimal 3 huruf.'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) er.email = 'Format email belum benar.'
+    else if (findAccount(state, form.email) || isDemoAccount(form.email)) er.email = 'Email ini sudah dipakai akun lain.'
+    if (!isValidPhone(form.phone)) er.phone = 'Nomor HP diawali 08 atau +62, 10–14 digit.'
+    else if (findAccount(state, form.phone) || isDemoAccount(form.phone)) er.phone = 'Nomor HP ini sudah dipakai akun lain.'
+    setErrors(er)
+    if (Object.values(er).some(Boolean)) return
+    act((s) => createDemoAccount(s, { role, ...form }))
+    toast(`Akun ${label} “${form.name.trim()}” dibuat. Sekarang kamu memakai akun ini.`)
+    close()
+    nav('/app')
+  }
+  const placeholder = role === 'mahasiswa' ? 'Contoh: Ayu Lestari' : role === 'pemilik' ? 'Contoh: Pak Budi Santoso' : 'Contoh: Tim Mediasi 2'
+  return (
+    <Dialog
+      open={open}
+      onClose={close}
+      title={`Tambah akun ${label}`}
+      description="Akun demo langsung terverifikasi (tanpa OTP & e-KYC). PIN transaksi: 123456."
+      footer={
+        <>
+          <Button variant="outline" onClick={close}>Batal</Button>
+          <Button onClick={submit}>
+            <Plus className="h-4 w-4" /> Buat & pakai akun
+          </Button>
+        </>
+      }
+    >
+      <form
+        className="space-y-4"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          submit()
+        }}
+      >
+        <Field label="Nama" htmlFor="add-name" error={errors.name || undefined} required>
+          <Input id="add-name" value={form.name} invalid={!!errors.name} onChange={(e) => set('name', e.target.value)} placeholder={placeholder} />
+        </Field>
+        <Field label="Email" htmlFor="add-email" error={errors.email || undefined} hint="Bisa dipakai untuk masuk sebagai akun biasa." required>
+          <Input id="add-email" type="email" value={form.email} invalid={!!errors.email} onChange={(e) => set('email', e.target.value)} placeholder="nama@contoh.id" />
+        </Field>
+        <Field label="Nomor HP" htmlFor="add-phone" error={errors.phone || undefined} required>
+          <Input id="add-phone" type="tel" value={form.phone} invalid={!!errors.phone} onChange={(e) => set('phone', e.target.value)} placeholder="08xxxxxxxxxx" />
+        </Field>
+        {/* Enter di kolom mana pun = kirim */}
+        <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
+      </form>
+    </Dialog>
+  )
+}
+
 function AccountMenu({ onLogout }: { onLogout: () => void }) {
   const { me, state, act } = useStore()
   const nav = useNavigate()
   const toast = useToast()
   const [open, setOpen] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -170,6 +243,8 @@ function AccountMenu({ onLogout }: { onLogout: () => void }) {
   if (!me) return null
   const demo = !!state.session.demoMode
   const accounts = demo ? switchableAccounts(state, me.role) : []
+  // Akun demo boleh menambah akun Mahasiswa / Pemilik Kos / Tim Mediasi (bukan Tim Perusahaan)
+  const canAdd = demo && me.role !== 'perusahaan'
   const item = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-body hover:bg-bg hover:text-ink'
 
   return (
@@ -203,7 +278,7 @@ function AccountMenu({ onLogout }: { onLogout: () => void }) {
             </div>
           </div>
 
-          {accounts.length > 1 && (
+          {(accounts.length > 1 || canAdd) && (
             <div className="border-b border-line py-1.5">
               <p className="px-3 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">Ganti akun {ROLE_LABEL[me.role]}</p>
               {accounts.map((u) => {
@@ -232,6 +307,22 @@ function AccountMenu({ onLogout }: { onLogout: () => void }) {
                   </button>
                 )
               })}
+              {canAdd && (
+                <button
+                  role="menuitem"
+                  type="button"
+                  onClick={() => {
+                    setOpen(false)
+                    setAddOpen(true)
+                  }}
+                  className={cn(item, 'font-semibold text-fjord hover:text-fjord')}
+                >
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-dashed border-fjord/50" aria-hidden>
+                    <Plus className="h-4 w-4" />
+                  </span>
+                  Tambah akun {ROLE_LABEL[me.role]}
+                </button>
+              )}
             </div>
           )}
 
@@ -253,6 +344,7 @@ function AccountMenu({ onLogout }: { onLogout: () => void }) {
           </div>
         </div>
       )}
+      {canAdd && <AddAccountDialog open={addOpen} onClose={() => setAddOpen(false)} role={me.role as Exclude<Role, 'perusahaan'>} />}
     </div>
   )
 }
