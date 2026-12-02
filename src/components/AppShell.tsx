@@ -475,7 +475,7 @@ export default function AppShell() {
   return (
     <div className="min-h-[calc(100vh-28px)] lg:flex">
       {/* Sidebar */}
-      <aside className={cn('no-print group/side sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-line bg-card transition-[width] duration-300 ease-out motion-reduce:transition-none lg:flex', collapsed ? 'w-[76px]' : 'w-64')}>
+      <aside className={cn('no-print group/side sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-line bg-card transition-[width] duration-300 ease-out motion-reduce:transition-none lg:flex', collapsed ? 'w-[76px]' : 'w-72')}>
         {/* Header: logo tetap di tempat, teksnya memudar; saat ciut, tombol perluas muncul menggantikan logo ketika di-hover */}
         <div className="relative flex h-[68px] items-center pl-6 pr-3">
           <Link to="/" aria-label="Ke landing page" title={collapsed ? 'Scandinavian Residence' : undefined} className="flex min-w-0 items-center gap-2 text-fjord" tabIndex={collapsed ? -1 : undefined}>
@@ -492,7 +492,7 @@ export default function AppShell() {
             title={collapsed ? 'Perluas menu' : 'Ciutkan menu'}
             className={cn(
               'absolute top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted transition-all duration-300 hover:bg-bg hover:text-ink active:scale-90',
-              collapsed ? 'left-[22px] opacity-0 focus-visible:opacity-100 group-hover/side:opacity-100' : 'left-[206px] opacity-100',
+              collapsed ? 'left-[22px] opacity-0 focus-visible:opacity-100 group-hover/side:opacity-100' : 'left-[244px] opacity-100',
             )}
           >
             <span className="relative block h-5 w-5">
