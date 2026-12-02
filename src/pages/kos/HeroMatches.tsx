@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Sparkles, Zap } from 'lucide-react'
 import { Photo } from '@/components/common'
-import { FLASH_SALE } from '@/config/promos'
+import { activeFlashSale } from '@/config/promos'
 import { formatKm, placeById } from '@/config/locations'
 import { isRoomTaken } from '@/store/derive'
 import { PHOTOS } from '@/lib/images'
@@ -72,9 +72,10 @@ export function matchKos(state: DemoState, me: User | null, placeId?: string): {
     if (hits.length) return { matches: hits.slice(0, 4), personal: true }
   }
   // Tanpa preferensi (atau tidak ada yang cocok): kos flash sale sebagai pilihan
-  const flash = FLASH_SALE.map((f) => matches.find((m) => m.prop.id === f.propertyId)).filter((m): m is KosMatch => !!m)
+  const sale = activeFlashSale()
+  const flash = sale.map((f) => matches.find((m) => m.prop.id === f.propertyId)).filter((m): m is KosMatch => !!m)
   const uniq = [...new Map([...flash, ...matches].map((m) => [m.prop.id, m])).values()].slice(0, 4)
-  return { matches: uniq.map((m) => ({ ...m, reasons: FLASH_SALE.some((f) => f.propertyId === m.prop.id) ? ['flash sale hari ini'] : m.reasons })), personal: false }
+  return { matches: uniq.map((m) => ({ ...m, reasons: sale.some((f) => f.propertyId === m.prop.id) ? ['sedang flash sale'] : m.reasons })), personal: false }
 }
 
 const SLIDE_MS = 6000

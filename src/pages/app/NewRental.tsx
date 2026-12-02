@@ -26,7 +26,7 @@ export default function NewRental() {
   const preRoomRaw = preProp?.rooms.find((r) => r.id === sp.get('kamar'))
   const preRoom = preRoomRaw && !isRoomTaken(state, preProp!.id, preRoomRaw.name) ? preRoomRaw : undefined
 
-  const [mode, setMode] = useState<'listing' | 'invite'>(editing ? (editing.invitedOwner ? 'invite' : 'listing') : 'listing')
+  const [mode, setMode] = useState<'listing' | 'invite'>(editing ? (editing.invitedOwner ? 'invite' : 'listing') : sp.get('mode') === 'undang' && !preRoom ? 'invite' : 'listing')
   const [q, setQ] = useState('')
   const [propertyId, setPropertyId] = useState(editing?.propertyId ?? (preRoom ? preProp!.id : ''))
   const [roomId, setRoomId] = useState(() => {

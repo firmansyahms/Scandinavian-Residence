@@ -6,7 +6,7 @@ import { Photo } from '@/components/common'
 import { useStore } from '@/store/store'
 import { isRoomTaken } from '@/store/derive'
 import type { DemoState, Property } from '@/store/types'
-import { FLASH_SALE, discounted } from '@/config/promos'
+import { activeFlashSale, discounted } from '@/config/promos'
 import { rupiah } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -15,7 +15,7 @@ export const FILTERS = ['AC', 'KM dalam', 'WiFi', 'Parkir motor', 'Laundry', 'Da
 
 /** Diskon flash sale terbesar per kos (untuk lencana di kartu). */
 export function bestFlash(state: DemoState, p: Property) {
-  const items = FLASH_SALE.filter((f) => f.propertyId === p.id)
+  const items = activeFlashSale().filter((f) => f.propertyId === p.id)
     .map((f) => ({ ...f, room: p.rooms.find((r) => r.id === f.roomId) }))
     .filter((f) => f.room && !isRoomTaken(state, p.id, f.room.name))
   if (!items.length) return null

@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils'
  * Pendapatan Scandinavian Residence:
  * - Biaya perlindungan per sewa (dibayar mahasiswa, sekali di awal)
  * - Biaya layanan per bulan sewa yang diteruskan ke pemilik (dibayar pemilik)
+ * Promo (flash sale & voucher) ditanggung perusahaan: pemilik tetap menerima sewa penuh,
+ * jadi potongannya adalah biaya perusahaan per sewa baru yang memakai promo.
  * Dana escrow mahasiswa dipegang PJP mitra, bukan aset/kewajiban perusahaan.
  */
 export const DEFAULTS = {
@@ -22,6 +24,8 @@ export const DEFAULTS = {
   rentalsPerCustomer: 3, // sewa per mahasiswa selama kuliah (untuk LTV)
   protectionFee: FEES.protectionFee,
   serviceFee: FEES.monthlyServiceFee,
+  promoShare: 10, // % sewa baru yang memakai promo
+  promoAvg: 100_000, // rata-rata potongan per sewa yang memakai promo (lihat config/promos.ts)
   kycCost: 5_000, // biaya e-KYC per penyewa baru
   paymentCost: 1_500, // biaya VA/QRIS per transaksi yang ditanggung perusahaan
   marketing: 6_000_000, // biaya pemasaran per bulan
@@ -39,6 +43,8 @@ const FIELDS: { key: keyof Inputs; label: string; unit: 'rp' | 'n' | '%' | 'bln'
   { key: 'rentalsPerCustomer', label: 'Sewa per mahasiswa (selama kuliah)', unit: 'n', hint: 'Dipakai untuk LTV' },
   { key: 'protectionFee', label: 'Biaya perlindungan per sewa', unit: 'rp', hint: 'Dibayar mahasiswa' },
   { key: 'serviceFee', label: 'Biaya layanan per bulan sewa', unit: 'rp', hint: 'Dibayar pemilik' },
+  { key: 'promoShare', label: 'Sewa baru yang memakai promo', unit: '%', hint: 'Flash sale atau voucher' },
+  { key: 'promoAvg', label: 'Rata-rata potongan promo', unit: 'rp', hint: 'Ditanggung perusahaan; pemilik tetap menerima sewa penuh' },
   { key: 'kycCost', label: 'Biaya e-KYC per penyewa baru', unit: 'rp' },
   { key: 'paymentCost', label: 'Biaya VA/QRIS per transaksi', unit: 'rp' },
   { key: 'marketing', label: 'Biaya pemasaran per bulan', unit: 'rp' },
@@ -55,7 +61,9 @@ export function simulate(x: Inputs) {
   // Per sewa (seumur sewa)
   const revenuePerRental = x.protectionFee + x.serviceFee * x.months
   const variablePerRental = x.kycCost + x.paymentCost * x.months
-  const marginPerRental = revenuePerRental - variablePerRental
+  // Biaya promo rata-rata per sewa baru (hanya sebagian sewa yang memakai promo)
+  const promoPerRental = (x.promoShare / 100) * x.promoAvg
+  const marginPerRental = revenuePerRental - variablePerRental - promoPerRental
   const cac = x.newRentals > 0 ? x.marketing / x.newRentals : 0
   const ltv = marginPerRental * x.rentalsPerCustomer
   const fixedTotal = x.fixed + x.marketing + amort
@@ -63,7 +71,7 @@ export function simulate(x: Inputs) {
   const bepRentals = marginPerRental > 0 ? Math.ceil(fixedTotal / marginPerRental) : Infinity
 
   // Proyeksi bulanan dengan kohort (biaya layanan diterima tiap bulan selama masa sewa)
-  const rows: { m: number; newR: number; active: number; revenue: number; cost: number; profit: number; cumProfit: number; cash: number }[] = []
+  const rows: { m: number; newR: number; active: number; revenue: number; promo: number; cost: number; profit: number; cumProfit: number; cash: number }[] = []
   const cohorts: number[] = []
   let cumProfit = 0
   let cash = x.capital - x.capex
@@ -73,11 +81,12 @@ export function simulate(x: Inputs) {
     const active = cohorts.slice(Math.max(0, cohorts.length - x.months)).reduce((a, b) => a + b, 0)
     const revenue = newR * x.protectionFee + active * x.serviceFee
     const variable = newR * x.kycCost + active * x.paymentCost
-    const cost = variable + x.fixed + x.marketing + amort
+    const promo = newR * promoPerRental
+    const cost = variable + promo + x.fixed + x.marketing + amort
     const profit = revenue - cost
     cumProfit += profit
     cash += profit + amort // amortisasi bukan kas keluar
-    rows.push({ m, newR, active, revenue, cost, profit, cumProfit, cash })
+    rows.push({ m, newR, active, revenue, promo, cost, profit, cumProfit, cash })
   }
   const bepMonth = rows.find((r) => r.profit >= 0)?.m
   const paybackMonth = rows.find((r) => r.cash >= x.capital)?.m
@@ -92,7 +101,8 @@ export function simulate(x: Inputs) {
   const assets = cashBal + intangible
   const liabEq = payables + equity
 
-  return { amort, revenuePerRental, variablePerRental, marginPerRental, cac, ltv, ratio: cac > 0 ? ltv / cac : 0, bepRentals, bepMonth, paybackMonth, rows, payables, intangible, retained, equity, cashBal, assets, liabEq }
+  const promoTotal = rows.reduce((a, b) => a + b.promo, 0)
+  return { amort, revenuePerRental, variablePerRental, promoPerRental, promoTotal, marginPerRental, cac, ltv, ratio: cac > 0 ? ltv / cac : 0, bepRentals, bepMonth, paybackMonth, rows, payables, intangible, retained, equity, cashBal, assets, liabEq }
 }
 
 export default function BusinessSim() {
@@ -105,7 +115,7 @@ export default function BusinessSim() {
   const balanced = Math.round(r.assets) === Math.round(r.liabEq)
   const kpis = [
     { label: 'Pendapatan per sewa', value: rupiah(r.revenuePerRental), sub: `${rupiah(x.protectionFee)} + ${x.months} × ${rupiah(x.serviceFee)}` },
-    { label: 'Margin kontribusi per sewa', value: rupiah(r.marginPerRental), sub: `setelah e-KYC & biaya pembayaran ${rupiah(r.variablePerRental)}` },
+    { label: 'Margin kontribusi per sewa', value: rupiah(r.marginPerRental), sub: `setelah e-KYC & pembayaran ${rupiah(r.variablePerRental)} dan promo ${rupiah(Math.round(r.promoPerRental))}` },
     { label: 'CAC', value: rupiah(Math.round(r.cac)), sub: 'biaya pemasaran ÷ sewa baru' },
     { label: 'LTV', value: rupiah(Math.round(r.ltv)), sub: `margin × ${x.rentalsPerCustomer} sewa per mahasiswa` },
     { label: 'LTV : CAC', value: `${r.ratio.toFixed(1)} : 1`, sub: r.ratio >= 3 ? 'Sehat (≥ 3 : 1)' : r.ratio >= 1 ? 'Perlu ditingkatkan (< 3 : 1)' : 'Rugi per pelanggan', tone: r.ratio >= 3 ? 'good' : r.ratio >= 1 ? 'warn' : 'bad' },
@@ -116,7 +126,7 @@ export default function BusinessSim() {
     <div>
       <PageHeader
         title="Simulasi Bisnis"
-        description="Unit economics, CAC, LTV, BEP, proyeksi 12 bulan, dan neraca. Semua angka adalah asumsi simulasi dan bisa diubah."
+        description="Unit economics, CAC, LTV, BEP, proyeksi 12 bulan, dan neraca, termasuk biaya promo yang ditanggung perusahaan. Semua angka adalah asumsi simulasi dan bisa diubah."
         action={
           <Button variant="outline" onClick={() => setX(DEFAULTS)}>
             <RotateCcw className="h-4 w-4" /> Kembalikan asumsi awal
@@ -163,12 +173,12 @@ export default function BusinessSim() {
 
           {/* ---------- Proyeksi ---------- */}
           <Card>
-            <CardHeader icon={<TrendingUp className="h-5 w-5" />} title={`Proyeksi ${HORIZON} bulan`} description={r.paybackMonth ? `Modal kembali (kas ≥ modal disetor) di bulan ke-${r.paybackMonth}.` : `Modal belum kembali dalam ${HORIZON} bulan.`} />
+            <CardHeader icon={<TrendingUp className="h-5 w-5" />} title={`Proyeksi ${HORIZON} bulan`} description={`${r.paybackMonth ? `Modal kembali (kas ≥ modal disetor) di bulan ke-${r.paybackMonth}.` : `Modal belum kembali dalam ${HORIZON} bulan.`} Biaya promo ${HORIZON} bulan: ${rupiah(Math.round(r.promoTotal))} (sudah termasuk di kolom Biaya).`} />
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-sm tabular-nums">
+              <table className="w-full min-w-[720px] text-sm tabular-nums">
                 <thead>
                   <tr className="border-y border-line bg-bg/60 text-left text-xs uppercase tracking-wide text-muted">
-                    {['Bulan', 'Sewa baru', 'Sewa aktif', 'Pendapatan', 'Biaya', 'Laba/rugi', 'Laba kumulatif', 'Kas'].map((h) => (
+                    {['Bulan', 'Sewa baru', 'Sewa aktif', 'Pendapatan', 'Promo', 'Biaya', 'Laba/rugi', 'Laba kumulatif', 'Kas'].map((h) => (
                       <th key={h} className={cn('px-4 py-2.5 font-semibold', h !== 'Bulan' && 'text-right')}>
                         {h}
                       </th>
@@ -185,6 +195,7 @@ export default function BusinessSim() {
                       <td className="px-4 py-2 text-right">{row.newR.toLocaleString('id-ID')}</td>
                       <td className="px-4 py-2 text-right">{row.active.toLocaleString('id-ID')}</td>
                       <td className="px-4 py-2 text-right">{rupiah(Math.round(row.revenue))}</td>
+                      <td className="px-4 py-2 text-right text-muted">{rupiah(Math.round(row.promo))}</td>
                       <td className="px-4 py-2 text-right">{rupiah(Math.round(row.cost))}</td>
                       <td className={cn('px-4 py-2 text-right font-medium', row.profit < 0 ? 'text-danger' : 'text-success')}>{rupiah(Math.round(row.profit))}</td>
                       <td className={cn('px-4 py-2 text-right', row.cumProfit < 0 ? 'text-danger' : 'text-ink')}>{rupiah(Math.round(row.cumProfit))}</td>

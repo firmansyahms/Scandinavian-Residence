@@ -419,6 +419,47 @@ function HeroCarousel({ total }: { total: number }) {
   )
 }
 
+/**
+ * Ajakan utama di hero: escrow untuk kos yang sudah ditemukan sendiri (Instagram/WhatsApp/datang langsung),
+ * bukan sekadar mencari kos. "Cari kos terverifikasi" jadi pilihan kedua.
+ */
+const INVITE_PATH = '/app/sewa/baru?mode=undang'
+
+function InviteOwnerBox({ loggedIn }: { loggedIn: boolean }) {
+  return (
+    <div className="mt-7 max-w-xl rounded-2xl border border-fjord/30 bg-card p-5 shadow-sm">
+      <div className="flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-fjord-light text-fjord">
+          <Send className="h-5 w-5" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="font-semibold text-ink">Sudah nemu kos? Undang pemiliknya</p>
+          <p className="mt-0.5 text-sm leading-relaxed text-muted">
+            Kos dari Instagram, WhatsApp, atau teman? Masukkan nomor HP pemiliknya. Pemilik diverifikasi dulu, lalu sewa dan deposit kamu dibayar lewat escrow.
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        {loggedIn ? (
+          <ButtonLink to={INVITE_PATH} size="lg">
+            <UserPlus className="h-5 w-5" /> Undang pemilik kos
+          </ButtonLink>
+        ) : (
+          <ButtonLink to="/daftar" size="lg" onClick={() => setReturnTo(INVITE_PATH)}>
+            <UserPlus className="h-5 w-5" /> Daftar & undang pemilik
+          </ButtonLink>
+        )}
+        <Link to="/kos" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-line bg-card px-5 font-semibold text-ink transition-all duration-200 hover:-translate-y-px hover:bg-bg active:scale-[0.97]">
+          <Search className="h-4 w-4" aria-hidden /> Belum punya? Cari kos terverifikasi
+        </Link>
+      </div>
+      <Link to="/bantuan/cara-kerja" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-fjord hover:underline">
+        Lihat cara kerja escrow <ArrowRight className="h-4 w-4" aria-hidden />
+      </Link>
+    </div>
+  )
+}
+
 export default function Landing() {
   const sample = initialPaymentBreakdown(FEES.sampleRent, FEES.sampleDeposit)
   // Sudah login: ajakan "Daftar" diganti tombol yang relevan (Cari Kos / Dasbor).
@@ -453,20 +494,18 @@ export default function Landing() {
                 </li>
               ))}
             </ul>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              {me ? (
-                <ButtonLink to="/kos" size="lg">
-                  <Search className="h-5 w-5" /> Cari Kos
+            {me && me.role !== 'mahasiswa' ? (
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                <ButtonLink to="/app" size="lg">
+                  <LayoutDashboard className="h-5 w-5" /> Buka Dasbor
                 </ButtonLink>
-              ) : (
-                <ButtonLink to="/daftar" size="lg">
-                  Daftar Sekarang
-                </ButtonLink>
-              )}
-              <Link to="/bantuan/cara-kerja" className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-card px-6 font-semibold text-ink transition-all duration-200 hover:-translate-y-px hover:bg-bg active:scale-[0.97]">
-                Lihat Cara Kerja
-              </Link>
-            </div>
+                <Link to="/bantuan/cara-kerja" className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-card px-6 font-semibold text-ink transition-all duration-200 hover:-translate-y-px hover:bg-bg active:scale-[0.97]">
+                  Lihat Cara Kerja
+                </Link>
+              </div>
+            ) : (
+              <InviteOwnerBox loggedIn={!!me} />
+            )}
           </div>
           <HeroCarousel total={sample.total} />
         </section>

@@ -11,17 +11,31 @@ export interface FlashSaleItem {
   roomId: string
   /** Persentase diskon sewa bulan pertama */
   pct: number
-  /** Persentase "terjual" untuk bar stok (kesan urgensi) */
-  claimed: number
 }
 
+/**
+ * Periode flash sale (YYYY-MM-DD, inklusif). Ditampilkan apa adanya ke pengguna:
+ * tanpa bar "terjual" atau hitung mundur berulang, agar tidak ada klaim urgensi yang menyesatkan.
+ */
+export const FLASH_SALE_PERIOD = { start: '2026-12-01', end: '2027-01-31' }
+
 export const FLASH_SALE: FlashSaleItem[] = [
-  { propertyId: 'p-cemara', roomId: 'c1', pct: 25, claimed: 86 },
-  { propertyId: 'p-cemara', roomId: 'c2', pct: 20, claimed: 72 },
-  { propertyId: 'p-teduh', roomId: 't1', pct: 15, claimed: 64 },
-  { propertyId: 'p-melati', roomId: 'k1', pct: 10, claimed: 48 },
-  { propertyId: 'p-melati', roomId: 'k3', pct: 10, claimed: 35 },
+  { propertyId: 'p-cemara', roomId: 'c1', pct: 25 },
+  { propertyId: 'p-cemara', roomId: 'c2', pct: 20 },
+  { propertyId: 'p-teduh', roomId: 't1', pct: 15 },
+  { propertyId: 'p-melati', roomId: 'k1', pct: 10 },
+  { propertyId: 'p-melati', roomId: 'k3', pct: 10 },
 ]
+
+/** Flash sale sedang berlaku pada tanggal ini. */
+export function flashSaleActive(now = new Date()) {
+  return now >= new Date(`${FLASH_SALE_PERIOD.start}T00:00:00`) && now <= new Date(`${FLASH_SALE_PERIOD.end}T23:59:59`)
+}
+
+/** Daftar kamar flash sale yang berlaku sekarang (kosong di luar periode). */
+export function activeFlashSale(now = new Date()) {
+  return flashSaleActive(now) ? FLASH_SALE : []
+}
 
 export type VoucherRule =
   | { kind: 'pct'; pct: number; max: number } // persen dari sewa bulan pertama, dengan batas maksimum
@@ -85,16 +99,9 @@ export function discounted(price: number, pct: number) {
   return Math.round((price * (1 - pct / 100)) / 1000) * 1000
 }
 
-/** Flash sale berakhir setiap tengah malam (waktu lokal), lalu berulang. */
-export function flashSaleEnd(now = new Date()) {
-  const end = new Date(now)
-  end.setHours(24, 0, 0, 0)
-  return end
-}
-
-/** Flash sale yang berlaku untuk kamar ini (jika ada). */
+/** Flash sale yang berlaku untuk kamar ini (jika ada dan periodenya masih berjalan). */
 export function flashFor(propertyId?: string, roomId?: string) {
-  if (!propertyId || !roomId) return undefined
+  if (!propertyId || !roomId || !flashSaleActive()) return undefined
   return FLASH_SALE.find((f) => f.propertyId === propertyId && f.roomId === roomId)
 }
 

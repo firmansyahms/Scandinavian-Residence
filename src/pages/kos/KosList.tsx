@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight, BadgeCheck, BedDouble, Check, ChevronLeft, ChevronRight, Copy, Eye, Flame, Gift, KeyRound, Lock, MapPin, PiggyBank, Search, ShieldCheck,
@@ -16,7 +16,7 @@ import { claimVoucher, recordPlaceSearch } from '@/store/actions'
 import { bumpGuestHistory } from '@/lib/placeHistory'
 import { isRoomTaken } from '@/store/derive'
 import type { Property } from '@/store/types'
-import { FLASH_SALE, VOUCHERS, discounted, flashSaleEnd, voucherStatus, type Voucher } from '@/config/promos'
+import { FLASH_SALE_PERIOD, VOUCHERS, activeFlashSale, discounted, shortDate, voucherStatus, type Voucher } from '@/config/promos'
 import { rupiah } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { slideBy, useInViewMarks } from '@/lib/scroll'
@@ -75,9 +75,11 @@ export default function KosList() {
             <HeroMatchCard matches={hero.matches} idx={heroIdx} personal={hero.personal} />
             <div className="relative px-6 py-12 text-white sm:px-10 sm:py-16 lg:py-20">
               <div className="stagger max-w-xl">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
-                  <Flame className="h-3.5 w-3.5 text-[#ffb27a]" aria-hidden /> Flash sale hari ini — diskon s.d. {Math.max(...FLASH_SALE.map((f) => f.pct))}%
-                </span>
+                {activeFlashSale().length > 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
+                    <Flame className="h-3.5 w-3.5 text-[#ffb27a]" aria-hidden /> Flash sale s.d. {shortDate(FLASH_SALE_PERIOD.end)} — diskon s.d. {Math.max(...activeFlashSale().map((f) => f.pct))}%
+                  </span>
+                )}
                 <h1 className="mt-4 text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[48px]">Temukan kos impianmu, bayar tanpa was-was</h1>
                 <p className="mt-4 text-base text-white/80 sm:text-lg">Kos terverifikasi dengan pembayaran escrow. Deposit kembali utuh, sewa baru diteruskan setelah kamar sesuai.</p>
               </div>
@@ -243,26 +245,10 @@ function SectionTitle({ icon: Icon, eyebrow, title, action, className }: { icon:
 // =====================================================================
 // Flash sale
 // =====================================================================
-function useCountdown() {
-  const [end, setEnd] = useState(() => flashSaleEnd())
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(t)
-  }, [])
-  useEffect(() => {
-    if (now >= end.getTime()) setEnd(flashSaleEnd())
-  }, [now, end])
-  const left = Math.max(0, end.getTime() - now)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return [Math.floor(left / 3_600_000), Math.floor(left / 60_000) % 60, Math.floor(left / 1000) % 60].map(pad)
-}
-
 function FlashSale() {
   const { state } = useStore()
-  const [h, m, s] = useCountdown()
   const scroller = useRef<HTMLUListElement>(null)
-  const items = FLASH_SALE.map((f) => {
+  const items = activeFlashSale().map((f) => {
     const p = state.properties.find((x) => x.id === f.propertyId && x.verified)
     const room = p?.rooms.find((r) => r.id === f.roomId)
     return p && room ? { ...f, p, room, taken: isRoomTaken(state, p.id, room.name) } : null
@@ -283,17 +269,14 @@ function FlashSale() {
             </span>
             <div>
               <h2 id="flash-title" className="text-2xl font-extrabold italic tracking-tight">FLASH SALE</h2>
-              <p className="text-sm text-white/85">Diskon sewa bulan pertama, kamar terbatas!</p>
+              <p className="text-sm text-white/85">Diskon sewa bulan pertama untuk {items.length} kamar pilihan. Pemilik tetap menerima sewa penuh.</p>
             </div>
           </div>
-          <div className="flex items-center gap-2" aria-label={`Berakhir dalam ${h} jam ${m} menit ${s} detik`}>
-            <span className="text-sm font-medium text-white/85">Berakhir dalam</span>
-            {[h, m, s].map((v, i) => (
-              <span key={i} className="flex items-center gap-2">
-                <span className="min-w-[2.5rem] rounded-lg bg-[#1d1d1d]/85 px-2 py-1.5 text-center text-lg font-bold tabular-nums">{v}</span>
-                {i < 2 && <span className="font-bold">:</span>}
-              </span>
-            ))}
+          <div className="rounded-xl bg-[#1d1d1d]/40 px-4 py-2 text-sm">
+            <span className="block text-white/80">Periode promo</span>
+            <span className="font-bold tabular-nums">
+              {shortDate(FLASH_SALE_PERIOD.start)} – {shortDate(FLASH_SALE_PERIOD.end)}
+            </span>
           </div>
         </div>
 
@@ -316,10 +299,9 @@ function FlashSale() {
                         {rupiah(price)}
                         <span className="text-xs font-medium text-muted">/bln pertama</span>
                       </p>
-                      <div className="mt-3 h-2 overflow-hidden rounded-full bg-danger-bg">
-                        <div className="h-full rounded-full bg-gradient-to-r from-danger to-wood" style={{ width: `${f.taken ? 100 : f.claimed}%` }} />
-                      </div>
-                      <p className="mt-1.5 text-[11px] font-semibold text-danger">{f.taken ? 'Sudah habis' : f.claimed >= 70 ? '🔥 Hampir habis!' : `${f.claimed}% sudah diklaim`}</p>
+                      <p className={cn('mt-3 border-t border-line pt-2.5 text-[11px] font-medium', f.taken ? 'font-semibold text-danger' : 'text-muted')}>
+                        {f.taken ? 'Kamar sudah disewa' : `Berlaku s.d. ${shortDate(FLASH_SALE_PERIOD.end)}`}
+                      </p>
                     </div>
                   </Link>
                 </li>
