@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, BookOpenCheck, Calculator, ShieldAlert, Check, ChevronDown, Eye, EyeOff, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, Plus, Search, MessagesSquare, RotateCcw, ShieldCheck, Ticket, UserRound, Users, Wallet, X } from 'lucide-react'
-import { Logo } from './common'
+import { Bell, BookOpenCheck, Calculator, ShieldAlert, Check, ChevronDown, Eye, EyeOff, Gavel, History, Home, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareWarning, Plus, Search, MessagesSquare, PanelLeftClose, PanelLeftOpen, RotateCcw, ShieldCheck, Ticket, UserRound, Users, Wallet, X } from 'lucide-react'
+import { Logo, LogoMark } from './common'
 import { ThemeToggle } from '@/lib/theme'
 import { Button, Dialog, Field, Input } from './ui'
 import { useToast } from './common'
@@ -437,6 +437,23 @@ export default function AppShell() {
   const [moreOpen, setMoreOpen] = useState(false)
   const [scenarioOpen, setScenarioOpen] = useState(false)
   const [resetOpen, setResetOpen] = useState(false)
+  // Sidebar desktop bisa diciutkan jadi ikon saja; pilihan diingat di browser ini
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('sr-sidebar-collapsed') === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggleCollapsed = () => {
+    const next = !collapsed
+    setCollapsed(next)
+    try {
+      localStorage.setItem('sr-sidebar-collapsed', next ? '1' : '0')
+    } catch {
+      /* abaikan */
+    }
+  }
   useEffect(() => setMoreOpen(false), [loc.pathname])
   if (!me) return null
   const bottomPaths = ['/app', '/app/sewa', '/app/pembayaran', '/app/riwayat', '/app/sengketa', '/app/permintaan-data', '/app/risiko', '/app/pengguna']
@@ -458,35 +475,72 @@ export default function AppShell() {
   return (
     <div className="min-h-[calc(100vh-28px)] lg:flex">
       {/* Sidebar */}
-      <aside className="no-print sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-card lg:flex">
-        <div className="px-5 py-5">
-          <Link to="/" aria-label="Ke landing page">
-            <Logo compact />
+      <aside className={cn('no-print group/side sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-line bg-card transition-[width] duration-300 ease-out motion-reduce:transition-none lg:flex', collapsed ? 'w-[76px]' : 'w-64')}>
+        {/* Header: logo tetap di tempat, teksnya memudar; saat ciut, tombol perluas muncul menggantikan logo ketika di-hover */}
+        <div className="relative flex h-[68px] items-center pl-6 pr-3">
+          <Link to="/" aria-label="Ke landing page" title={collapsed ? 'Scandinavian Residence' : undefined} className="flex min-w-0 items-center gap-2 text-fjord" tabIndex={collapsed ? -1 : undefined}>
+            <LogoMark className={cn('h-7 w-7 shrink-0 transition-opacity duration-200', collapsed && 'group-hover/side:opacity-0')} />
+            <span className={cn('whitespace-nowrap text-[15px] font-bold leading-none tracking-tight text-ink transition-all duration-300', collapsed ? 'pointer-events-none -translate-x-2 opacity-0' : 'translate-x-0 opacity-100')}>
+              Scandinavian <span className="font-semibold text-fjord">Residence</span>
+            </span>
           </Link>
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Perluas menu samping' : 'Ciutkan menu samping'}
+            title={collapsed ? 'Perluas menu' : 'Ciutkan menu'}
+            className={cn(
+              'absolute top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-muted transition-all duration-300 hover:bg-bg hover:text-ink active:scale-90',
+              collapsed ? 'left-[22px] opacity-0 focus-visible:opacity-100 group-hover/side:opacity-100' : 'left-[206px] opacity-100',
+            )}
+          >
+            <span className="relative block h-5 w-5">
+              <PanelLeftClose className={cn('absolute inset-0 h-5 w-5 transition-all duration-300', collapsed ? 'rotate-90 scale-50 opacity-0' : 'rotate-0 scale-100 opacity-100')} aria-hidden />
+              <PanelLeftOpen className={cn('absolute inset-0 h-5 w-5 transition-all duration-300', collapsed ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-50 opacity-0')} aria-hidden />
+            </span>
+          </button>
         </div>
-        <nav aria-label="Menu utama" className="flex-1 space-y-1 px-3">
+        <nav aria-label="Menu utama" className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3">
           {items.map((i) => (
-            <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => cn('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors', isActive ? 'bg-fjord-light text-fjord' : 'text-muted hover:bg-bg hover:text-ink')}>
-              <i.icon className="h-5 w-5" aria-hidden />
-              <span className="flex-1">{i.label}</span>
-              <CountBadge n={badges[i.to]} />
+            <NavLink
+              key={i.to}
+              to={i.to}
+              end={i.end}
+              title={collapsed ? i.label : undefined}
+              aria-label={collapsed ? (badges[i.to] ? `${i.label}, ${badges[i.to]} menunggu` : i.label) : undefined}
+              className={({ isActive }) => cn('flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors', isActive ? 'bg-fjord-light text-fjord' : 'text-muted hover:bg-bg hover:text-ink')}
+            >
+              <span className="relative shrink-0">
+                <i.icon className="h-5 w-5" aria-hidden />
+                <CountBadge n={badges[i.to]} className={cn('absolute -right-2.5 -top-2 h-4 min-w-4 px-1 text-[10px] transition-all duration-300', collapsed ? 'scale-100 opacity-100' : 'scale-0 opacity-0')} />
+              </span>
+              <span className={cn('flex flex-1 items-center gap-3 whitespace-nowrap transition-all duration-300', collapsed ? '-translate-x-2 opacity-0' : 'translate-x-0 opacity-100')} aria-hidden={collapsed || undefined}>
+                <span className="flex-1">{i.label}</span>
+                <CountBadge n={badges[i.to]} />
+              </span>
             </NavLink>
           ))}
         </nav>
         <div className="space-y-1 border-t border-line p-3">
-          {demoMode && (
-            <button onClick={() => setScenarioOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-bg hover:text-ink">
-              <BookOpenCheck className="h-5 w-5" /> Skenario Demo
+          {(
+            [
+              demoMode && { key: 'scenario', label: 'Skenario Demo', icon: BookOpenCheck, onClick: () => setScenarioOpen(true) },
+              !viewAs && { key: 'reset', label: 'Reset data demo', icon: RotateCcw, onClick: () => setResetOpen(true) },
+              { key: 'logout', label: 'Keluar', icon: LogOut, onClick: doLogout },
+            ].filter(Boolean) as { key: string; label: string; icon: typeof Home; onClick: () => void }[]
+          ).map((b) => (
+            <button
+              key={b.key}
+              onClick={b.onClick}
+              title={collapsed ? b.label : undefined}
+              aria-label={collapsed ? b.label : undefined}
+              className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-bg hover:text-ink"
+            >
+              <b.icon className="h-5 w-5 shrink-0" aria-hidden />
+              <span className={cn('whitespace-nowrap transition-all duration-300', collapsed ? '-translate-x-2 opacity-0' : 'translate-x-0 opacity-100')}>{b.label}</span>
             </button>
-          )}
-          {!viewAs && (
-            <button onClick={() => setResetOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-bg hover:text-ink">
-              <RotateCcw className="h-5 w-5" /> Reset data demo
-            </button>
-          )}
-          <button onClick={doLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-bg hover:text-ink">
-            <LogOut className="h-5 w-5" /> Keluar
-          </button>
+          ))}
         </div>
       </aside>
 
